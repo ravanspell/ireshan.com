@@ -67,6 +67,14 @@
     "tailwindcss": "^4.1.13",
     "typescript": "^5"
   },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.28"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.5"
+    }
+  },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx}": [
       "npm run lint --fix",

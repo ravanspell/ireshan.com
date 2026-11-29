@@ -1,0 +1,45 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Every Monday 03:00 UTC: catches new advisories against unchanged code
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      # npm audit reads package-lock.json, so no install is needed
+      # (this also skips the prisma postinstall step).
+      - name: Block on high/critical in production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Full report including dev dependencies (non-blocking)
+        if: always()
+        run: npm audit || true
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fails the PR only if it introduces a new vulnerable dependency.
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
