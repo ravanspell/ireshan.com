@@ -18,7 +18,7 @@ export function installSessionCheck(check: SessionCheck): void {
 /**
  * Throws `UnauthorizedError` unless someone is signed in, and exposes them to
  * the method through {@link currentUser}. Put it on every method that writes
- * or reads drafts: Server Actions bypass `middleware.ts`.
+ * or reads drafts: Server Actions bypass `proxy.ts`.
  *
  * Wraps the method itself rather than tagging it with metadata, so no call
  * path can skip it. Fails closed if no check is installed. Nested calls reuse

@@ -3,10 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { AUTH_COOKIE_OPTIONS } from './session-policy';
 
 /**
- * Create Supabase Client for Middleware
+ * Create Supabase Client for the Proxy
  *
- * Creates a Supabase client specifically for use in Next.js middleware.
- * Handles cookies correctly for the middleware environment.
+ * Creates a Supabase client specifically for use in the Next.js proxy
+ * (`src/proxy.ts`, formerly middleware). Handles cookies correctly for the
+ * proxy environment.
  *
  * Returns an accessor, not a response: `setAll` runs during `getUser()` - after
  * this function returns - and *replaces* the response rather than mutating it.
