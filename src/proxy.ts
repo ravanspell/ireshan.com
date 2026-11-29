@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { createClient, slideAuthCookies } from '@lib/supabase/proxy';
 import { isSessionPastMaxAge } from '@lib/supabase/session-policy';
-import { ROUTES, isPublicRoute } from '@/lib/constants/routes';
+import { ROUTES } from '@/lib/constants/routes';
+import { isPublicRoute } from '@/lib/routes';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth/redirect';
 
 /**

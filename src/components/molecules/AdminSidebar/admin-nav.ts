@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/constants/routes';
-import type { RouteMatch } from '@/lib/constants/routes';
+import { matchesRoute, type RouteMatch } from '@/lib/routes';
 
 export interface AdminNavItem {
   title: string;
@@ -31,7 +31,5 @@ export const ADMIN_SITE_LINKS: readonly Omit<AdminNavItem, 'match'>[] = [
 ];
 
 export function isNavItemActive(item: AdminNavItem, pathname: string): boolean {
-  return item.match === 'exact'
-    ? pathname === item.href
-    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return matchesRoute(pathname, item.href, item.match);
 }
