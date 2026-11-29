@@ -3,64 +3,59 @@ import 'server-only';
 /**
  * Composition root.
  *
- * - Builds every repository, service and controller with plain `new`.
- * - Each instance is shared across all requests (one per server process).
- * - Classes must not keep per-request state on `this`.
+ * - Each module wires its own classes in `<name>.module.ts`; this file only
+ *   connects modules to each other.
+ * - Modules are created in dependency order. A module can only use one created
+ *   above it, so a dependency cycle is a compile error.
  * - Installs the session check used by `@Authenticated()`.
  * - Exports only controllers, for use in `app/`.
+ *
+ * Lifetimes:
+ * - Singleton (the default): everything here is built once per server process
+ *   and shared by all requests, so classes must not keep per-request state on
+ *   `this`.
+ * - Transient: inject a factory and call it per use, e.g.
+ *   `new ExportService(() => new CsvWriter())`.
+ * - Per request: don't build objects per request. Read request data through
+ *   `AsyncLocalStorage` (see `currentUser()` in `@lib/auth/authenticated`) or
+ *   Next's `cookies()`.
  */
 
 import { installSessionCheck } from '@lib/auth/authenticated';
 import { db } from '@lib/db';
 import { Llm } from '@lib/ai/llm';
 
-import { AiWritingController } from '@modules/ai-writing/ai-writing.controller';
-import { AiWritingService } from '@modules/ai-writing/ai-writing.service';
-import { AuthController } from '@modules/auth/auth.controller';
-import { AuthService } from '@modules/auth/auth.service';
-import { MediaController } from '@modules/media/media.controller';
-import { MediaService } from '@modules/media/media.service';
-import { PostController } from '@modules/post/post.controller';
-import { PostRepository } from '@modules/post/post.repository';
-import { PostService } from '@modules/post/post.service';
-import { RateLimitRepository } from '@modules/rate-limit/rate-limit.repository';
-import { RateLimitService } from '@modules/rate-limit/rate-limit.service';
-import { TagController } from '@modules/tag/tag.controller';
-import { TagRepository } from '@modules/tag/tag.repository';
-import { TagService } from '@modules/tag/tag.service';
-import { UserRepository } from '@modules/user/user.repository';
-import { UserService } from '@modules/user/user.service';
+import { createAiWritingModule } from '@modules/ai-writing/ai-writing.module';
+import { createAuthModule } from '@modules/auth/auth.module';
+import { createMediaModule } from '@modules/media/media.module';
+import { createPostModule } from '@modules/post/post.module';
+import { createRateLimitModule } from '@modules/rate-limit/rate-limit.module';
+import { createTagModule } from '@modules/tag/tag.module';
+import { createUserModule } from '@modules/user/user.module';
 
-// ---------- Infrastructure ----------
+// ---------- Infrastructure (`db` is the process-wide pool) ----------
 
 const llm = new Llm();
 
-// ---------- Repositories (all share the process-wide pool in `db`) ----------
+// ---------- Modules, in dependency order ----------
 
-const postRepository = new PostRepository(db);
-const rateLimitRepository = new RateLimitRepository(db);
-const tagRepository = new TagRepository(db);
-const userRepository = new UserRepository(db);
-
-// ---------- Services ----------
-
-const rateLimitService = new RateLimitService(rateLimitRepository);
-const authService = new AuthService(rateLimitService);
-const tagService = new TagService(tagRepository);
-const userService = new UserService(userRepository);
-const postService = new PostService(postRepository, tagService, userService);
-const mediaService = new MediaService();
-const aiWritingService = new AiWritingService(llm);
+const rateLimit = createRateLimitModule({ db });
+const user = createUserModule({ db });
+const tag = createTagModule({ db });
+const auth = createAuthModule({ rateLimitService: rateLimit.service });
+const post = createPostModule({ db, tagService: tag.service, userService: user.service });
+const media = createMediaModule();
+const aiWriting = createAiWritingModule({ llm });
 
 // `@Authenticated()` fails closed until this runs. It runs as soon as this
 // module is evaluated, and services are only reachable through the controllers
 // exported below, so no decorated method can be called before it.
-installSessionCheck(() => authService.getCurrentUser());
+installSessionCheck(() => auth.service.getCurrentUser());
 
 // ---------- Controllers: the entry points `app/` imports ----------
 
-export const aiWritingController = new AiWritingController(aiWritingService);
-export const authController = new AuthController(authService);
-export const mediaController = new MediaController(mediaService);
-export const postController = new PostController(postService);
-export const tagController = new TagController(tagService);
+export const aiWritingController = aiWriting.controller;
+export const authController = auth.controller;
+export const mediaController = media.controller;
+export const postController = post.controller;
+export const tagController = tag.controller;
