@@ -40,3 +40,4 @@ next-env.d.ts
 /storybook-static
 /src/generated/prisma
 .env*
+!.env.example
