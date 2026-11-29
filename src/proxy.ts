@@ -5,47 +5,39 @@ import { ROUTES, isPublicRoute } from '@/lib/constants/routes';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth/redirect';
 
 /**
- * Refreshes the Supabase session on non-public routes and redirects anonymous
- * visitors to /login, remembering where they were headed.
+ * Refreshes the session on protected routes and redirects anonymous visitors
+ * to the login page, remembering where they were headed.
  *
- * Not an authorisation boundary: Server Actions POST to whatever route the
- * caller is on, so `PostService`/`TagService` authorise at the write instead.
+ * This is not an authorisation boundary. Server Actions can be called from any
+ * route, so access is enforced on the server where data is read and written.
  *
  * @see https://nextjs.org/docs/app/api-reference/file-conventions/proxy
  */
 export async function proxy(request: NextRequest) {
-  // Public routes never build the Supabase client: this runs on every request,
-  // and `createServerClient` replays whatever refresh token the cookies carry,
-  // so a stale cookie logged `Invalid Refresh Token` on every /blog hit. Only
-  // the session refresh is skipped, and authenticated calls refresh themselves.
+  // Public routes skip Supabase entirely: there is no session to refresh, and
+  // building the client would replay stale refresh tokens on every request.
   if (isPublicRoute(request.nextUrl.pathname)) {
     return NextResponse.next({ request });
   }
 
   const { supabase, getResponse } = await createClient(request);
 
-  // A dead refresh token doesn't throw - Supabase retires the session in the
-  // cookie store and those deletions ride out on the response below.
-  let {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes an expired token and verifies it. A dead session doesn't throw:
+  // Supabase clears its cookies, and those changes go out with the response.
+  const { data } = await supabase.auth.getClaims();
+  let claims = data?.claims ?? null;
 
-  // The absolute limit. Signing out revokes this session's refresh token at
-  // Supabase, so a copied cookie dies with it, and clears the cookies through
-  // `setAll` - the redirect below carries those deletions out.
-  if (user) {
-    const { data } = await supabase.auth.getClaims();
-    if (data && isSessionPastMaxAge(data.claims)) {
-      await supabase.auth.signOut({ scope: 'local' });
-      user = null;
-    }
+  // Enforce an absolute session limit, which Supabase doesn't do by default.
+  // Signing out also revokes the refresh token, so copied cookies stop working.
+  if (claims && isSessionPastMaxAge(claims)) {
+    await supabase.auth.signOut({ scope: 'local' });
+    claims = null;
   }
 
-  if (!user) {
+  if (!claims) {
     const url = request.nextUrl.clone();
     url.pathname = ROUTES.LOGIN;
-    // `clone()` carries the query string over; it belongs to the attempted
-    // route, not to /login, so it is folded into `next` instead.
+    // The query string belongs to the attempted page, so it moves into `next`.
     url.search = '';
 
     const attempted = safeNextPath(`${request.nextUrl.pathname}${request.nextUrl.search}`);
@@ -53,8 +45,8 @@ export async function proxy(request: NextRequest) {
       url.searchParams.set(NEXT_PARAM, attempted);
     }
 
-    // A fresh response starts with no cookies, so Supabase's writes are copied
-    // over by hand - otherwise the dead cookie survives the redirect.
+    // A new response starts without cookies, so copy Supabase's changes over -
+    // otherwise a dead session's cookies would survive the redirect.
     const redirect = NextResponse.redirect(url);
     for (const cookie of getResponse().cookies.getAll()) {
       redirect.cookies.set(cookie);
@@ -71,12 +63,14 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Everything except Next's internals, the favicon and `public/` assets.
+     * Match all request paths except:
+     * - _next/static (static files)
+     * - _next/image (image optimisation files)
+     * - favicon.ico, robots.txt, sitemap.xml
+     * - static assets by extension (images, .txt, .xml, .webmanifest)
      *
-     * The extension list must keep `.txt` and `.xml`: crawlers are anonymous,
-     * so while those were matched /robots.txt and /sitemap.xml answered with a
-     * 307 to the login page's HTML, which Lighthouse parsed as robots syntax.
-     * Excluding paths costs nothing - the proxy grants no access (see above).
+     * Crawlers have no session, so robots.txt and sitemap.xml must stay
+     * excluded or they would be redirected to the login page.
      */
     '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)',
   ],
