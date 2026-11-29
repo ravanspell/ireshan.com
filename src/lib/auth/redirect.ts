@@ -3,12 +3,13 @@ import { ROUTES } from '@/lib/constants/routes';
 /**
  * Post-login redirect safety.
  *
- * Kept free of Node APIs so the Edge middleware can import it.
+ * Pure string logic with no Node or Next APIs, shared by `src/proxy.ts`, the
+ * login page and the login Server Action.
  */
 
 /**
  * Query parameter carrying the path a user was trying to reach when the
- * middleware bounced them to `/login`.
+ * proxy bounced them to `/login`.
  */
 export const NEXT_PARAM = 'next';
 

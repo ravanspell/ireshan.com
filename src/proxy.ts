@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { createClient, slideAuthCookies } from '@lib/supabase/middleware';
+import { createClient, slideAuthCookies } from '@lib/supabase/proxy';
 import { isSessionPastMaxAge } from '@lib/supabase/session-policy';
 import { ROUTES, isPublicRoute } from '@/lib/constants/routes';
 import { NEXT_PARAM, safeNextPath } from '@/lib/auth/redirect';
@@ -11,9 +11,9 @@ import { NEXT_PARAM, safeNextPath } from '@/lib/auth/redirect';
  * Not an authorisation boundary: Server Actions POST to whatever route the
  * caller is on, so `PostService`/`TagService` authorise at the write instead.
  *
- * @see https://nextjs.org/docs/app/building-your-application/routing/middleware
+ * @see https://nextjs.org/docs/app/api-reference/file-conventions/proxy
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Public routes never build the Supabase client: this runs on every request,
   // and `createServerClient` replays whatever refresh token the cookies carry,
   // so a stale cookie logged `Invalid Refresh Token` on every /blog hit. Only
@@ -76,7 +76,7 @@ export const config = {
      * The extension list must keep `.txt` and `.xml`: crawlers are anonymous,
      * so while those were matched /robots.txt and /sitemap.xml answered with a
      * 307 to the login page's HTML, which Lighthouse parsed as robots syntax.
-     * Excluding paths costs nothing - middleware grants no access (see above).
+     * Excluding paths costs nothing - the proxy grants no access (see above).
      */
     '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)',
   ],

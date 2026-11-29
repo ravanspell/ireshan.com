@@ -8,7 +8,7 @@ import { createClient } from '@lib/supabase/client';
  * wrapping the tree in a provider - which would opt `/blog` out of static
  * rendering.
  *
- * Presentation only. `middleware.ts` gates pages and `AuthService` gates every
+ * Presentation only. `proxy.ts` gates pages and `AuthService` gates every
  * mutation; a tampered snapshot buys a link that redirects to `/login`.
  */
 
