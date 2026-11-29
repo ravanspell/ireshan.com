@@ -9,7 +9,7 @@ import { AUTH_COOKIE_OPTIONS } from './session-policy';
  * (`src/proxy.ts`, formerly middleware). Handles cookies correctly for the
  * proxy environment.
  *
- * Returns an accessor, not a response: `setAll` runs during `getUser()` - after
+ * Returns an accessor, not a response: `setAll` runs during `getClaims()` - after
  * this function returns - and *replaces* the response rather than mutating it.
  * A returned response would be the pre-`setAll` one, losing every cookie
  * Supabase wrote. Call `getResponse()` after the last `supabase.auth.*` call.
