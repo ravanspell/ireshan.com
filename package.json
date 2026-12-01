@@ -10,6 +10,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "format": "prettier --write",
+    "new:module": "node scripts/new-module.mjs",
     "prepare": "husky",
     "postinstall": "prisma generate"
   },
