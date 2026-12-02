@@ -1,4 +1,4 @@
-Welcome to my portfolia. This repostiroy to be multipurpose such as living my oficial portfolio repository and provide a solid template to create anyone's portfolio or
+Welcome to my portfolio. This repository is multipurpose — it serves as my official portfolio and provides a solid template to create anyone's portfolio or small to medium sized SaaS application. This template includes an admin panel, Blog CMS and login system.
 
 ## Getting Started
 
