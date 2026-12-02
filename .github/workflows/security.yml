@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Every Monday 03:00 UTC: catches new advisories against unchanged code
-    - cron: "0 3 * * 1"
+    # Every day 03:00 UTC: catches new advisories against unchanged code
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
