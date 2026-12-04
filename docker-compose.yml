@@ -1,0 +1,119 @@
+# Local development stack — Next.js app + Supabase postgres + Supabase auth (GoTrue) + Nginx.
+#
+# Setup:
+#   1. Edit .env.docker (db and auth are pre-configured; LLM keys are optional).
+#   2. docker compose up
+#
+# App:  http://localhost:3000  (hot reload)
+# Auth: http://localhost:8000/auth/v1  (GoTrue via Nginx)
+# DB:   localhost:5432
+# Login: test@example.com / password123  (seeded on start; local stack only)
+
+services:
+  app:
+    image: node:22-alpine
+    working_dir: /app
+    # Install deps into the named volume (keeps host OS differences and native
+    # modules isolated), apply migrations, seed the local test user, then start
+    # dev server.
+    command: >
+      sh -c "npm install &&
+             npx prisma migrate deploy &&
+             node docker/app/seed-test-user.mjs &&
+             npm run dev -- --hostname 0.0.0.0"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      # Keep node_modules inside the container so host OS differences don't break native modules.
+      - node_modules:/app/node_modules
+    env_file: .env.docker
+    environment:
+      NODE_ENV: development
+      # Next.js SSR runs inside Docker and cannot reach `localhost:8000`, so server
+      # components use the internal service name. The browser still uses localhost:8000
+      # from the NEXT_PUBLIC_SUPABASE_URL value in .env.docker.
+      SUPABASE_URL: http://api-gw:8000
+      # Local-only admin login, created by docker/app/seed-test-user.mjs.
+      TEST_USER_EMAIL: test@example.com
+      TEST_USER_PASSWORD: password123
+    depends_on:
+      db:
+        condition: service_healthy
+      api-gw:
+        condition: service_healthy
+
+  db:
+    image: supabase/postgres:17.6.1.136
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=fatal
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Init scripts: run once, on first start with an empty volume.
+      - ./docker/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      # Minimal storage schema stub — creates storage.buckets / storage.objects so
+      # Prisma migrations that reference them can apply without the Storage microservice.
+      - ./docker/db/storage.sql:/docker-entrypoint-initdb.d/init-scripts/99-storage.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth:
+    image: supabase/gotrue:v2.199.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:8000
+      GOTRUE_DB_DRIVER: postgres
+      # GoTrue creates and manages its own `auth` schema inside the postgres database.
+      GOTRUE_DB_DATABASE_URL: postgresql://supabase_auth_admin:postgres@db:5432/postgres?search_path=auth
+      GOTRUE_SITE_URL: http://localhost:3000
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      # Matches the JWT secret used to sign the anon key in .env.docker.
+      GOTRUE_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long
+      # Skip email confirmation in local dev — sign-up is instant.
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api-gw:
+    image: nginx:alpine
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./docker/gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /var/run/nginx.pid && kill -0 $(cat /var/run/nginx.pid) 2>/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      auth:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  node_modules:

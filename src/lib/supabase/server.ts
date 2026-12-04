@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { AUTH_COOKIE_OPTIONS } from './session-policy';
+import { serverFetch } from './server-fetch';
 
 /**
  * Create Supabase Client for Server Components and Server Actions
@@ -28,6 +29,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: serverFetch },
       cookieOptions: AUTH_COOKIE_OPTIONS,
       cookies: {
         getAll() {
