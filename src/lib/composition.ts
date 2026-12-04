@@ -10,13 +10,17 @@ import 'server-only';
  * - Installs the session check used by `@Authenticated()`.
  * - Exports only controllers, for use in `app/`.
  *
- * Lifetimes:
- * - Singleton (the default): everything here is built once per server process
- *   and shared by all requests, so classes must not keep per-request state on
- *   `this`.
- * - Transient: inject a factory and call it per use, e.g.
- *   `new ExportService(() => new CsvWriter())`.
- * - Per request: don't build objects per request. Read request data through
+ * Lifetimes — use the helpers from `@lib/core/scope` to make intent explicit:
+ *
+ * - Singleton (default): `singleton(() => new MyService(dep))`
+ *   Built once per server process, shared by all requests.
+ *   Classes must not keep per-request state on `this`.
+ *
+ * - Transient: `transient(() => new CsvWriter())`
+ *   Returns a factory (`() => T`). The consuming class receives it and calls
+ *   it whenever a fresh instance is needed. Each call site gets its own object.
+ *
+ * - Per-request: don't create objects per request. Thread request data through
  *   `AsyncLocalStorage` (see `currentUser()` in `@lib/auth/authenticated`) or
  *   Next's `cookies()`.
  */
