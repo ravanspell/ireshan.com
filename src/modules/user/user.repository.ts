@@ -13,8 +13,8 @@ import { toUser, type UserRow } from './user.model';
  * don't model. Read-only - Supabase Auth remains the only writer.
  */
 export class UserRepository extends BaseRepository {
-  constructor(private db: Db) {
-    super();
+  constructor(db: Db) {
+    super(db);
   }
 
   /**
@@ -22,7 +22,7 @@ export class UserRepository extends BaseRepository {
    * deleted account). Selects only the metadata keys a reader may see.
    */
   async findById(id: string) {
-    const rows = await this.db.$queryRaw<UserRow[]>`
+    const rows = await this.tx.$queryRaw<UserRow[]>`
       SELECT
         id::text                                AS id,
         raw_user_meta_data ->> 'full_name'      AS name,

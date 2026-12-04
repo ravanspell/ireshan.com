@@ -18,6 +18,8 @@ export {
   TooManyRequestsError,
 } from '@lib/errors';
 
+export { Transactional, IsolationLevel } from './transactional.decorator';
+
 /**
  * Base Service class
  * All service classes should extend this base class

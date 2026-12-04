@@ -13,8 +13,8 @@ export interface RateLimitHit {
  * atomic statement, timed by the database clock.
  */
 export class RateLimitRepository extends BaseRepository {
-  constructor(private db: Db) {
-    super();
+  constructor(db: Db) {
+    super(db);
   }
 
   /** Records a hit, starting a new window if the current one has expired. */
@@ -22,7 +22,7 @@ export class RateLimitRepository extends BaseRepository {
     const window = Prisma.sql`make_interval(secs => ${windowSeconds}::double precision)`;
     const expired = Prisma.sql`rate_limits.window_start <= now() - ${window}`;
 
-    const [row] = await this.db.$queryRaw<{ count: number; reset_at: Date }[]>`
+    const [row] = await this.tx.$queryRaw<{ count: number; reset_at: Date }[]>`
       INSERT INTO rate_limits (key, count, window_start)
       VALUES (${key}, 1, now())
       ON CONFLICT (key) DO UPDATE SET
@@ -35,11 +35,11 @@ export class RateLimitRepository extends BaseRepository {
   }
 
   async reset(key: string): Promise<void> {
-    await this.db.rateLimit.deleteMany({ where: { key } });
+    await this.tx.rateLimit.deleteMany({ where: { key } });
   }
 
   async pruneOlderThan(seconds: number): Promise<void> {
-    await this.db.rateLimit.deleteMany({
+    await this.tx.rateLimit.deleteMany({
       where: { windowStart: { lt: new Date(Date.now() - seconds * 1000) } },
     });
   }
