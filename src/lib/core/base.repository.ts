@@ -1,11 +1,22 @@
 import type { Prisma } from '@generated/prisma/client';
+import type { Db } from '@lib/db';
+import { getTransactionClient } from '@lib/transaction';
 
 /**
  * Base Repository class
  * All repository classes should extend this base class
  */
 export abstract class BaseRepository {
-  constructor() {}
+  constructor(protected readonly db: Db) {}
+
+  /**
+   * Returns the active Prisma transaction client when inside a `@Transactional`
+   * method, or the global `db` instance otherwise. Repositories should use
+   * `this.tx` instead of `this.db` for all Prisma calls.
+   */
+  protected get tx(): Db | Prisma.TransactionClient {
+    return getTransactionClient() ?? this.db;
+  }
 
   /**
    * Narrow a validated object to what Prisma accepts for a `Json` column.

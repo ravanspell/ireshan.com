@@ -1,5 +1,5 @@
 import { currentUser } from '@lib/auth/authenticated';
-import { BaseService } from '@lib/core/base.service';
+import { BaseService, Transactional } from '@lib/core/base.service';
 import { PostRepository } from './post.repository';
 import { TagService } from '@modules/tag/tag.service';
 import { UserService } from '@modules/user/user.service';
@@ -114,6 +114,7 @@ export class PostService extends BaseService {
   // ---------- Writes ----------
 
   /** Validates slug uniqueness before inserting. */
+  @Transactional()
   async createPost(data: CreatePostDto) {
     // From the session, never from an argument a caller could set.
     const authorId = currentUser().id;
@@ -134,6 +135,7 @@ export class PostService extends BaseService {
   }
 
   /** Validates slug uniqueness when the slug is being changed. */
+  @Transactional()
   async updatePost(id: string, data: Partial<UpdatePostDto>) {
     const existing = await this.postRepository.findById(id);
     if (!existing) {

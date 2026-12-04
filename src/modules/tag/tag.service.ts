@@ -1,5 +1,5 @@
 import { Authenticated } from '@lib/auth/authenticated';
-import { BaseService } from '@lib/core/base.service';
+import { BaseService, Transactional, IsolationLevel } from '@lib/core/base.service';
 import { TagRepository } from './tag.repository';
 import type { CreateTagDto, UpdateTagDto } from './tag.dto';
 
@@ -13,6 +13,7 @@ export class TagService extends BaseService {
   }
 
   /** Validates slug and name uniqueness before inserting. */
+  @Transactional({ isolationLevel: IsolationLevel.Serializable })
   async createTag(data: CreateTagDto) {
     const slugExists = await this.tagRepository.slugExists(data.slug);
     if (slugExists) {
@@ -65,6 +66,7 @@ export class TagService extends BaseService {
   }
 
   /** Validates slug and name uniqueness when they are being changed. */
+  @Transactional({ isolationLevel: IsolationLevel.Serializable })
   async updateTag(id: string, data: Partial<UpdateTagDto>) {
     if (data.slug) {
       const slugExists = await this.tagRepository.slugExists(data.slug, id);

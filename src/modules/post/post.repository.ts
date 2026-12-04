@@ -28,8 +28,8 @@ type UpdatePostData = Partial<Omit<UpdatePostDto, 'id' | 'tagNames'>> & {
 };
 
 export class PostRepository extends BaseRepository {
-  constructor(private db: Db) {
-    super();
+  constructor(db: Db) {
+    super(db);
   }
 
   /**
@@ -38,7 +38,7 @@ export class PostRepository extends BaseRepository {
   async create(data: CreatePostData) {
     const { tagIds, ...postData } = data;
 
-    const post = await this.db.post.create({
+    const post = await this.tx.post.create({
       data: {
         ...postData,
         content: this.asJson(postData.content),
@@ -66,7 +66,7 @@ export class PostRepository extends BaseRepository {
    * Find post by ID
    */
   async findById(id: string) {
-    const post = await this.db.post.findUnique({
+    const post = await this.tx.post.findUnique({
       where: { id },
       include: {
         tags: {
@@ -87,7 +87,7 @@ export class PostRepository extends BaseRepository {
    * query rather than after the fetch means a draft never leaves the database.
    */
   async findBySlug(slug: string, options?: { publishedOnly?: boolean }) {
-    const post = await this.db.post.findFirst({
+    const post = await this.tx.post.findFirst({
       where: {
         slug,
         ...(options?.publishedOnly ? { published: true } : {}),
@@ -121,7 +121,7 @@ export class PostRepository extends BaseRepository {
     const direction = options?.direction ?? 'desc';
     const sortBy = options?.sortBy ?? (options?.published === true ? 'publishedAt' : 'updatedAt');
 
-    const posts = await this.db.post.findMany({
+    const posts = await this.tx.post.findMany({
       where: options?.published === undefined ? undefined : { published: options.published },
       select: {
         id: true,
@@ -164,7 +164,7 @@ export class PostRepository extends BaseRepository {
         }
       : undefined;
 
-    const post = await this.db.post.update({
+    const post = await this.tx.post.update({
       where: { id },
       data: {
         ...updateData,
@@ -187,7 +187,7 @@ export class PostRepository extends BaseRepository {
    * Delete a post
    */
   async delete(id: string) {
-    await this.db.post.delete({
+    await this.tx.post.delete({
       where: { id },
     });
   }
@@ -196,7 +196,7 @@ export class PostRepository extends BaseRepository {
    * Check if slug exists
    */
   async slugExists(slug: string, excludeId?: string) {
-    const post = await this.db.post.findUnique({
+    const post = await this.tx.post.findUnique({
       where: { slug },
       select: { id: true },
     });

@@ -9,15 +9,15 @@ import { slugify } from '@lib/slug';
  * Handles data access for Tag entities
  */
 export class TagRepository extends BaseRepository {
-  constructor(private db: Db) {
-    super();
+  constructor(db: Db) {
+    super(db);
   }
 
   /**
    * Create a new tag
    */
   async create(data: CreateTagDto) {
-    const tag = await this.db.tag.create({
+    const tag = await this.tx.tag.create({
       data,
     });
 
@@ -32,7 +32,7 @@ export class TagRepository extends BaseRepository {
    * A post-by-tag listing belongs on `PostRepository`, filtered and paged.
    */
   async findById(id: string) {
-    const tag = await this.db.tag.findUnique({ where: { id } });
+    const tag = await this.tx.tag.findUnique({ where: { id } });
 
     return tag ? toTag(tag) : null;
   }
@@ -41,7 +41,7 @@ export class TagRepository extends BaseRepository {
    * Find tag by slug. Posts are not joined in - see `findById`.
    */
   async findBySlug(slug: string) {
-    const tag = await this.db.tag.findUnique({ where: { slug } });
+    const tag = await this.tx.tag.findUnique({ where: { slug } });
 
     return tag ? toTag(tag) : null;
   }
@@ -50,7 +50,7 @@ export class TagRepository extends BaseRepository {
    * Get all tags
    */
   async findAll() {
-    const tags = await this.db.tag.findMany({
+    const tags = await this.tx.tag.findMany({
       orderBy: {
         name: 'asc',
       },
@@ -83,12 +83,12 @@ export class TagRepository extends BaseRepository {
     if (wanted.size === 0) return [];
 
     const slugs = [...wanted.keys()];
-    const existing = await this.db.tag.findMany({ where: { slug: { in: slugs } } });
+    const existing = await this.tx.tag.findMany({ where: { slug: { in: slugs } } });
     const existingSlugs = new Set(existing.map((tag) => tag.slug));
     const missing = slugs.filter((slug) => !existingSlugs.has(slug));
 
     if (missing.length > 0) {
-      await this.db.tag.createMany({
+      await this.tx.tag.createMany({
         // Two posts saved at once can race to create the same new tag; the
         // loser of that race wants the existing row, not a unique violation.
         skipDuplicates: true,
@@ -96,7 +96,7 @@ export class TagRepository extends BaseRepository {
       });
     }
 
-    const tags = await this.db.tag.findMany({ where: { slug: { in: slugs } } });
+    const tags = await this.tx.tag.findMany({ where: { slug: { in: slugs } } });
 
     return tags.map(toTag);
   }
@@ -105,7 +105,7 @@ export class TagRepository extends BaseRepository {
    * Update a tag
    */
   async update(id: string, data: Partial<UpdateTagDto>) {
-    const tag = await this.db.tag.update({
+    const tag = await this.tx.tag.update({
       where: { id },
       data,
     });
@@ -117,7 +117,7 @@ export class TagRepository extends BaseRepository {
    * Delete a tag
    */
   async delete(id: string) {
-    await this.db.tag.delete({
+    await this.tx.tag.delete({
       where: { id },
     });
   }
@@ -126,7 +126,7 @@ export class TagRepository extends BaseRepository {
    * Check if slug exists
    */
   async slugExists(slug: string, excludeId?: string) {
-    const tag = await this.db.tag.findUnique({
+    const tag = await this.tx.tag.findUnique({
       where: { slug },
       select: { id: true },
     });
@@ -141,7 +141,7 @@ export class TagRepository extends BaseRepository {
    * Check if name exists
    */
   async nameExists(name: string, excludeId?: string) {
-    const tag = await this.db.tag.findUnique({
+    const tag = await this.tx.tag.findUnique({
       where: { name },
       select: { id: true },
     });
