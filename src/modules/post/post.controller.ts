@@ -1,5 +1,6 @@
 import { BaseController } from '@lib/core/base.controller';
 import { PostService } from './post.service';
+import { Authenticated } from '@lib/auth/authenticated';
 import {
   createPostSchema,
   deleteDraftSchema,
@@ -37,6 +38,7 @@ export class PostController extends BaseController {
    * Create a new post
    * Server Action handler
    */
+  @Authenticated()
   createPost(formData: FormData) {
     const input = {
       title: formData.get('title'),
@@ -56,6 +58,7 @@ export class PostController extends BaseController {
    * Update an existing post
    * Server Action handler
    */
+  @Authenticated()
   updatePost(formData: FormData) {
     const input = {
       id: formData.get('id'),
@@ -78,6 +81,7 @@ export class PostController extends BaseController {
    * Upsert a post (create or update) - what the editor's save calls.
    * Server Action handler
    */
+  @Authenticated()
   upsertPost(input: unknown) {
     return this.runValidated(upsertPostSchema, input, 'Failed to save post', async (data) => {
       const post = await this.postService.upsertPost(data);
@@ -90,6 +94,7 @@ export class PostController extends BaseController {
    * Move a published post back to draft
    * Server Action handler
    */
+  @Authenticated()
   unpublishPost(id: string) {
     return this.runValidated(
       unpublishPostSchema,
@@ -108,6 +113,7 @@ export class PostController extends BaseController {
    * Permanently delete an unpublished post
    * Server Action handler
    */
+  @Authenticated()
   deleteDraft(id: string) {
     return this.runValidated(deleteDraftSchema, { id }, 'Failed to delete draft', async (data) => {
       await this.postService.deleteDraft(data.id);
@@ -120,6 +126,7 @@ export class PostController extends BaseController {
    * Delete a post
    * Server Action handler
    */
+  @Authenticated()
   deletePost(id: string) {
     return this.run('Failed to delete post', async () => {
       await this.postService.deletePost(id);
@@ -140,21 +147,25 @@ export class PostController extends BaseController {
   }
 
   /** Get a post by slug including drafts. Requires a session. */
+  @Authenticated()
   getPostBySlug(slug: string) {
     return this.run('Post not found', () => this.postService.getPostBySlug(slug));
   }
 
   /** Get a post by id including drafts - what the editor loads. Requires a session. */
+  @Authenticated()
   getPostById(id: string) {
     return this.run('Post not found', () => this.postService.getPostById(id));
   }
 
   /** Get all posts including drafts - the admin list. Requires a session. */
+  @Authenticated()
   getAllPosts(options?: { includeContent?: boolean }) {
     return this.run('Failed to fetch posts', () => this.postService.getAllPosts(options));
   }
 
   /** Unpublished posts only - the admin drafts list. Requires a session. */
+  @Authenticated()
   getDraftPosts() {
     return this.run('Failed to fetch drafts', () => this.postService.getDraftPosts());
   }

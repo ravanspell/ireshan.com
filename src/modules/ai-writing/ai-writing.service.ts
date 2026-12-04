@@ -1,6 +1,5 @@
 import { Llm, type LlmMessage } from '@lib/ai/llm';
 import type { GenerateParagraphDto } from './ai-writing.dto';
-import { Authenticated } from '@lib/auth/authenticated';
 import { BaseService } from '@lib/core/base.service';
 
 const SYSTEM_PROMPT = `
@@ -13,16 +12,13 @@ eparate paragraphs with a blank line.`;
 /**
  * AI Writing Service
  * Writes and refines paragraphs from the author's idea.
- *
- * No repository: like `MediaService`, it talks to an external API rather than
- * to Prisma.
  */
 export class AiWritingService extends BaseService {
   constructor(private llm: Llm) {
     super();
   }
 
-  @Authenticated()
+  /** Calls the LLM with the idea and any prior revision turns. */
   async generateParagraph({ idea, revisions }: GenerateParagraphDto): Promise<string> {
     // The idea, then each earlier draft followed by the feedback on it.
     return this.llm.complete([

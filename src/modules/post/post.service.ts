@@ -1,4 +1,4 @@
-import { Authenticated, currentUser } from '@lib/auth/authenticated';
+import { currentUser } from '@lib/auth/authenticated';
 import { BaseService } from '@lib/core/base.service';
 import { PostRepository } from './post.repository';
 import { TagService } from '@modules/tag/tag.service';
@@ -75,7 +75,6 @@ export class PostService extends BaseService {
    * Every post including drafts - the admin list. Requires a session, because
    * unpublished content is not public.
    */
-  @Authenticated()
   async getAllPosts(options?: { includeContent?: boolean }) {
     return this.postRepository.findAll({
       includeContent: options?.includeContent ?? false,
@@ -86,13 +85,11 @@ export class PostService extends BaseService {
    * Unpublished posts, last edited first - the admin drafts list. Requires a
    * session; the cards render from `excerpt`, the editor loads content by id.
    */
-  @Authenticated()
   async getDraftPosts() {
     return this.postRepository.findAll({ published: false, includeContent: false });
   }
 
   /** A post by slug, drafts included. Requires a session. */
-  @Authenticated()
   async getPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug);
 
@@ -104,7 +101,6 @@ export class PostService extends BaseService {
   }
 
   /** A post by id, drafts included. Requires a session. */
-  @Authenticated()
   async getPostById(id: string) {
     const post = await this.postRepository.findById(id);
 
@@ -117,11 +113,7 @@ export class PostService extends BaseService {
 
   // ---------- Writes ----------
 
-  /**
-   * Create a new post
-   * Validates slug uniqueness before creating
-   */
-  @Authenticated()
+  /** Validates slug uniqueness before inserting. */
   async createPost(data: CreatePostDto) {
     // From the session, never from an argument a caller could set.
     const authorId = currentUser().id;
@@ -141,11 +133,7 @@ export class PostService extends BaseService {
     });
   }
 
-  /**
-   * Update an existing post
-   * Validates slug uniqueness if slug is being updated
-   */
-  @Authenticated()
+  /** Validates slug uniqueness when the slug is being changed. */
   async updatePost(id: string, data: Partial<UpdatePostDto>) {
     const existing = await this.postRepository.findById(id);
     if (!existing) {
@@ -203,7 +191,6 @@ export class PostService extends BaseService {
    * Refuses a published post: the drafts list may be stale, and "Delete draft"
    * must never take a live post down. That's `unpublishPost`'s job.
    */
-  @Authenticated()
   async deleteDraft(id: string) {
     const existing = await this.postRepository.findById(id);
     if (!existing) {
@@ -217,10 +204,6 @@ export class PostService extends BaseService {
     await this.postRepository.delete(id);
   }
 
-  /**
-   * Delete a post
-   */
-  @Authenticated()
   async deletePost(id: string) {
     return this.postRepository.delete(id);
   }
