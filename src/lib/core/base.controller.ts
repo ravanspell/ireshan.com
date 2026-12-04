@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { ZodError, type z } from 'zod';
 
-import { DomainError } from '@lib/errors';
+import { DomainError, TooManyRequestsError } from '@lib/errors';
 
 /**
  * Standard shape returned by controller methods to Server Actions.
@@ -14,10 +14,14 @@ export type ControllerResult<T> =
       errors?: Record<string, string>;
       /**
        * Machine-readable reason, present when a service threw a `DomainError`
-       * (`NOT_FOUND`, `CONFLICT`, `UNAUTHORIZED`, `BAD_REQUEST`). Lets a caller
-       * tell a missing post from a duplicate slug without reading `error`.
+       * (`NOT_FOUND`, `CONFLICT`, `UNAUTHORIZED`, `BAD_REQUEST`, etc.). Lets a
+       * caller tell a missing post from a duplicate slug without reading `error`.
        */
       code?: string;
+      /** HTTP status equivalent for this failure (400, 401, 403, 404, 409, 429…). */
+      httpStatus?: number;
+      /** Seconds until the rate-limit window resets. Only present on TOO_MANY_REQUESTS. */
+      retryAfterSeconds?: number;
     };
 
 /**
@@ -94,16 +98,32 @@ export abstract class BaseController {
           errors[issue.path[0] as string] = issue.message;
         }
       });
-      return { success: false, errors };
+      return { success: false, errors, httpStatus: 400 };
     }
 
     if (error instanceof DomainError) {
-      return { success: false, error: error.message, code: error.code };
+      const base = {
+        success: false as const,
+        error: error.message,
+        code: error.code,
+        httpStatus: error.httpStatus,
+      };
+      if (error instanceof TooManyRequestsError) {
+        return { ...base, retryAfterSeconds: error.retryAfterSeconds };
+      }
+      return base;
     }
 
+    this.logError(`Unexpected error: ${fallbackMessage}`, error);
     return {
       success: false,
       error: error instanceof Error ? error.message : fallbackMessage,
     };
+  }
+
+  protected logError(message: string, error?: unknown): void {
+    const prefix = `[${this.constructor.name}]`;
+    if (error !== undefined) console.error(prefix, message, error);
+    else console.error(prefix, message);
   }
 }
