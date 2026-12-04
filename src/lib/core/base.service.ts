@@ -1,4 +1,11 @@
-import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '@lib/errors';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  TooManyRequestsError,
+  UnauthorizedError,
+} from '@lib/errors';
 
 // Re-exported so services can keep importing them from their base class.
 export {
@@ -6,6 +13,7 @@ export {
   NotFoundError,
   ConflictError,
   UnauthorizedError,
+  ForbiddenError,
   BadRequestError,
   TooManyRequestsError,
 } from '@lib/errors';
@@ -35,6 +43,14 @@ export abstract class BaseService {
 
   protected badRequest(message: string): never {
     throw new BadRequestError(message);
+  }
+
+  protected forbidden(message?: string): never {
+    throw new ForbiddenError(message);
+  }
+
+  protected tooManyRequests(message: string, retryAfterSeconds: number): never {
+    throw new TooManyRequestsError(message, retryAfterSeconds);
   }
 
   // ---------- Logging ----------

@@ -1,3 +1,5 @@
+import { StatusCodes } from 'http-status-codes';
+
 /**
  * Domain errors.
  *
@@ -10,6 +12,7 @@ export class DomainError extends Error {
   constructor(
     message: string,
     public readonly code: string,
+    public readonly httpStatus: number,
   ) {
     super(message);
     this.name = this.constructor.name;
@@ -18,25 +21,31 @@ export class DomainError extends Error {
 
 export class NotFoundError extends DomainError {
   constructor(message: string) {
-    super(message, 'NOT_FOUND');
+    super(message, 'NOT_FOUND', StatusCodes.NOT_FOUND);
   }
 }
 
 export class ConflictError extends DomainError {
   constructor(message: string) {
-    super(message, 'CONFLICT');
+    super(message, 'CONFLICT', StatusCodes.CONFLICT);
   }
 }
 
 export class UnauthorizedError extends DomainError {
   constructor(message = 'Authentication required') {
-    super(message, 'UNAUTHORIZED');
+    super(message, 'UNAUTHORIZED', StatusCodes.UNAUTHORIZED);
+  }
+}
+
+export class ForbiddenError extends DomainError {
+  constructor(message = 'Access denied') {
+    super(message, 'FORBIDDEN', StatusCodes.FORBIDDEN);
   }
 }
 
 export class BadRequestError extends DomainError {
   constructor(message: string) {
-    super(message, 'BAD_REQUEST');
+    super(message, 'BAD_REQUEST', StatusCodes.BAD_REQUEST);
   }
 }
 
@@ -46,6 +55,6 @@ export class TooManyRequestsError extends DomainError {
     /** Seconds until the caller's window resets. */
     public readonly retryAfterSeconds: number,
   ) {
-    super(message, 'TOO_MANY_REQUESTS');
+    super(message, 'TOO_MANY_REQUESTS', StatusCodes.TOO_MANY_REQUESTS);
   }
 }
