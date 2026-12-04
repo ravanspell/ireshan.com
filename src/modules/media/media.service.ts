@@ -1,5 +1,4 @@
 import { randomUUID } from 'crypto';
-import { Authenticated } from '@lib/auth/authenticated';
 import { BaseService } from '@lib/core/base.service';
 import { createClient } from '@lib/supabase/server';
 import type { CreateUploadUrlDto } from './media.dto';
@@ -21,7 +20,6 @@ export interface SignedUpload {
  * Vercel functions at ~4.5 MB) - smaller than the image cap in `checkMedia`.
  */
 export class MediaService extends BaseService {
-  @Authenticated()
   async createSignedUpload(data: CreateUploadUrlDto): Promise<SignedUpload> {
     // The enforcing copy of the rule the browser also ran before uploading.
     const check = checkMedia(data.contentType, data.size);

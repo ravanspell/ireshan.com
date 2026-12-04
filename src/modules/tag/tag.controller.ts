@@ -1,6 +1,7 @@
 import { BaseController } from '@lib/core/base.controller';
 import { TagService } from './tag.service';
 import { createTagSchema, updateTagSchema } from './tag.dto';
+import { Authenticated } from '@lib/auth/authenticated';
 
 /** The admin page that lists tags - cleared after every tag write. */
 const TAGS_ADMIN_PATH = '/admin/tags';
@@ -20,6 +21,7 @@ export class TagController extends BaseController {
    * Create a new tag
    * Server Action handler
    */
+  @Authenticated()
   createTag(formData: FormData) {
     const input = {
       name: formData.get('name'),
@@ -37,6 +39,7 @@ export class TagController extends BaseController {
    * Update an existing tag
    * Server Action handler
    */
+  @Authenticated()
   updateTag(formData: FormData) {
     const input = {
       id: formData.get('id'),
@@ -55,6 +58,7 @@ export class TagController extends BaseController {
    * Delete a tag
    * Server Action handler
    */
+  @Authenticated()
   deleteTag(id: string) {
     return this.run('Failed to delete tag', async () => {
       await this.tagService.deleteTag(id);
@@ -65,11 +69,13 @@ export class TagController extends BaseController {
   // ---------- Reads ----------
 
   /** Get tag by slug */
+  @Authenticated()
   getTagBySlug(slug: string) {
     return this.run('Tag not found', () => this.tagService.getTagBySlug(slug));
   }
 
   /** Get all tags */
+  @Authenticated()
   getAllTags() {
     return this.run('Failed to fetch tags', () => this.tagService.getAllTags());
   }

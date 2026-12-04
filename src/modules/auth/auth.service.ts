@@ -19,12 +19,7 @@ export class AuthService extends BaseService {
     super();
   }
 
-  /**
-   * Sign in with email and password.
-   * Validates input defensively before forwarding to Supabase.
-   *
-   * @throws TooManyRequestsError when either limit is exceeded.
-   */
+  /** @throws TooManyRequestsError when either the IP or email limit is exceeded. */
   async signIn(credentials: LoginFormData): Promise<void> {
     const validated = loginSchema.parse(credentials);
 
@@ -53,9 +48,6 @@ export class AuthService extends BaseService {
     ]);
   }
 
-  /**
-   * Sign out the current user.
-   */
   async signOut(): Promise<void> {
     const supabase = await createClient();
 
@@ -67,10 +59,7 @@ export class AuthService extends BaseService {
     }
   }
 
-  /**
-   * Get the current authenticated user.
-   * Returns `null` when no session exists instead of throwing.
-   */
+  /** Returns `null` when no session exists instead of throwing. */
   async getCurrentUser() {
     const supabase = await createClient();
 
