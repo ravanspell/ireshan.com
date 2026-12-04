@@ -3,6 +3,7 @@ import 'server-only';
 import type { Db } from '@lib/db';
 import type { TagService } from '@modules/tag/tag.service';
 import type { UserService } from '@modules/user/user.service';
+import { singleton } from '@lib/core/scope';
 import { PostController } from './post.controller';
 import { PostRepository } from './post.repository';
 import { PostService } from './post.service';
@@ -17,6 +18,7 @@ export function createPostModule({
   tagService: TagService;
   userService: UserService;
 }) {
-  const service = new PostService(new PostRepository(db), tagService, userService);
-  return { controller: new PostController(service) };
+  const repo = singleton(() => new PostRepository(db));
+  const service = singleton(() => new PostService(repo, tagService, userService));
+  return { controller: singleton(() => new PostController(service)) };
 }
