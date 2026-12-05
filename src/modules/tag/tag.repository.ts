@@ -16,7 +16,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Create a new tag
    */
-  async create(data: CreateTagDto) {
+  public async create(data: CreateTagDto) {
     const tag = await this.tx.tag.create({
       data,
     });
@@ -31,7 +31,7 @@ export class TagRepository extends BaseRepository {
    * loading them would pull every block document belonging to the tag.
    * A post-by-tag listing belongs on `PostRepository`, filtered and paged.
    */
-  async findById(id: string) {
+  public async findById(id: string) {
     const tag = await this.tx.tag.findUnique({ where: { id } });
 
     return tag ? toTag(tag) : null;
@@ -40,7 +40,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Find tag by slug. Posts are not joined in - see `findById`.
    */
-  async findBySlug(slug: string) {
+  public async findBySlug(slug: string) {
     const tag = await this.tx.tag.findUnique({ where: { slug } });
 
     return tag ? toTag(tag) : null;
@@ -49,7 +49,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Get all tags
    */
-  async findAll() {
+  public async findAll() {
     const tags = await this.tx.tag.findMany({
       orderBy: {
         name: 'asc',
@@ -67,7 +67,7 @@ export class TagRepository extends BaseRepository {
    * Matching is by slug rather than by the raw name, so "Web Dev", "web dev"
    * and "web-dev" are the same tag instead of three near-duplicates.
    */
-  async findOrCreateManyByName(names: string[]) {
+  public async findOrCreateManyByName(names: string[]) {
     // First spelling of a slug wins, so the name is stored as the author
     // first typed it rather than as whatever came last in the array.
     const wanted = new Map<string, string>();
@@ -104,7 +104,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Update a tag
    */
-  async update(id: string, data: Partial<UpdateTagDto>) {
+  public async update(id: string, data: Partial<UpdateTagDto>) {
     const tag = await this.tx.tag.update({
       where: { id },
       data,
@@ -116,7 +116,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Delete a tag
    */
-  async delete(id: string) {
+  public async delete(id: string) {
     await this.tx.tag.delete({
       where: { id },
     });
@@ -125,7 +125,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Check if slug exists
    */
-  async slugExists(slug: string, excludeId?: string) {
+  public async slugExists(slug: string, excludeId?: string) {
     const tag = await this.tx.tag.findUnique({
       where: { slug },
       select: { id: true },
@@ -140,7 +140,7 @@ export class TagRepository extends BaseRepository {
   /**
    * Check if name exists
    */
-  async nameExists(name: string, excludeId?: string) {
+  public async nameExists(name: string, excludeId?: string) {
     const tag = await this.tx.tag.findUnique({
       where: { name },
       select: { id: true },

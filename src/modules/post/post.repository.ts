@@ -35,7 +35,7 @@ export class PostRepository extends BaseRepository {
   /**
    * Create a new post
    */
-  async create(data: CreatePostData) {
+  public async create(data: CreatePostData) {
     const { tagIds, ...postData } = data;
 
     const post = await this.tx.post.create({
@@ -65,7 +65,7 @@ export class PostRepository extends BaseRepository {
   /**
    * Find post by ID
    */
-  async findById(id: string) {
+  public async findById(id: string) {
     const post = await this.tx.post.findUnique({
       where: { id },
       include: {
@@ -86,7 +86,7 @@ export class PostRepository extends BaseRepository {
    * `publishedOnly` is what the public blog route passes - filtering in the
    * query rather than after the fetch means a draft never leaves the database.
    */
-  async findBySlug(slug: string, options?: { publishedOnly?: boolean }) {
+  public async findBySlug(slug: string, options?: { publishedOnly?: boolean }) {
     const post = await this.tx.post.findFirst({
       where: {
         slug,
@@ -110,7 +110,7 @@ export class PostRepository extends BaseRepository {
    * The blog index passes `includeContent: false` and renders from `excerpt`,
    * so listing N posts doesn't pull N full block documents out of Postgres.
    */
-  async findAll(options?: {
+  public async findAll(options?: {
     includeContent?: boolean;
     /** `true` published only, `false` drafts only; undefined lists both. */
     published?: boolean;
@@ -149,7 +149,7 @@ export class PostRepository extends BaseRepository {
   /**
    * Update a post
    */
-  async update(id: string, data: UpdatePostData) {
+  public async update(id: string, data: UpdatePostData) {
     // `content` is pulled out of the spread so the Prisma-shaped value below is
     // the only one in the object type, not a union with the validated one.
     const { tagIds, content, ...updateData } = data;
@@ -186,7 +186,7 @@ export class PostRepository extends BaseRepository {
   /**
    * Delete a post
    */
-  async delete(id: string) {
+  public async delete(id: string) {
     await this.tx.post.delete({
       where: { id },
     });
@@ -195,7 +195,7 @@ export class PostRepository extends BaseRepository {
   /**
    * Check if slug exists
    */
-  async slugExists(slug: string, excludeId?: string) {
+  public async slugExists(slug: string, excludeId?: string) {
     const post = await this.tx.post.findUnique({
       where: { slug },
       select: { id: true },

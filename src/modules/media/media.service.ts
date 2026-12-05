@@ -20,7 +20,7 @@ export interface SignedUpload {
  * Vercel functions at ~4.5 MB) - smaller than the image cap in `checkMedia`.
  */
 export class MediaService extends BaseService {
-  async createSignedUpload(data: CreateUploadUrlDto): Promise<SignedUpload> {
+  public async createSignedUpload(data: CreateUploadUrlDto): Promise<SignedUpload> {
     // The enforcing copy of the rule the browser also ran before uploading.
     const check = checkMedia(data.contentType, data.size);
     if (!check.ok) this.badRequest(check.error);

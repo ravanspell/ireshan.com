@@ -49,7 +49,7 @@ export class PostService extends BaseService {
    * Published posts, newest first. Used by the public blog index, which
    * renders from `excerpt` and so doesn't need the block documents.
    */
-  async getPublishedPosts() {
+  public async getPublishedPosts() {
     return this.postRepository.findAll({ published: true, includeContent: false });
   }
 
@@ -57,7 +57,7 @@ export class PostService extends BaseService {
    * A single published post. Drafts are filtered out in the query, so an
    * unpublished slug is a 404 to the public rather than a leak.
    */
-  async getPublishedPostBySlug(slug: string) {
+  public async getPublishedPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug, { publishedOnly: true });
 
     if (!post) {
@@ -75,7 +75,7 @@ export class PostService extends BaseService {
    * Every post including drafts - the admin list. Requires a session, because
    * unpublished content is not public.
    */
-  async getAllPosts(options?: { includeContent?: boolean }) {
+  public async getAllPosts(options?: { includeContent?: boolean }) {
     return this.postRepository.findAll({
       includeContent: options?.includeContent ?? false,
     });
@@ -85,12 +85,12 @@ export class PostService extends BaseService {
    * Unpublished posts, last edited first - the admin drafts list. Requires a
    * session; the cards render from `excerpt`, the editor loads content by id.
    */
-  async getDraftPosts() {
+  public async getDraftPosts() {
     return this.postRepository.findAll({ published: false, includeContent: false });
   }
 
   /** A post by slug, drafts included. Requires a session. */
-  async getPostBySlug(slug: string) {
+  public async getPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug);
 
     if (!post) {
@@ -101,7 +101,7 @@ export class PostService extends BaseService {
   }
 
   /** A post by id, drafts included. Requires a session. */
-  async getPostById(id: string) {
+  public async getPostById(id: string) {
     const post = await this.postRepository.findById(id);
 
     if (!post) {
@@ -115,7 +115,7 @@ export class PostService extends BaseService {
 
   /** Validates slug uniqueness before inserting. */
   @Transactional()
-  async createPost(data: CreatePostDto) {
+  public async createPost(data: CreatePostDto) {
     // From the session, never from an argument a caller could set.
     const authorId = currentUser().id;
 
@@ -136,7 +136,7 @@ export class PostService extends BaseService {
 
   /** Validates slug uniqueness when the slug is being changed. */
   @Transactional()
-  async updatePost(id: string, data: Partial<UpdatePostDto>) {
+  public async updatePost(id: string, data: Partial<UpdatePostDto>) {
     const existing = await this.postRepository.findById(id);
     if (!existing) {
       this.notFound('Post', id);
@@ -168,7 +168,7 @@ export class PostService extends BaseService {
    * Upsert a post (create or update)
    * What the editor calls: create on first save, update on every save after.
    */
-  async upsertPost(data: UpsertPostDto) {
+  public async upsertPost(data: UpsertPostDto) {
     if (data.id) {
       const { id, ...rest } = data;
       return this.updatePost(id, rest);
@@ -183,7 +183,7 @@ export class PostService extends BaseService {
    * Authorisation, the existence check and the kept `publishedAt` all come from
    * `updatePost`; passing nothing else leaves the content and tags alone.
    */
-  async unpublishPost(id: string) {
+  public async unpublishPost(id: string) {
     return this.updatePost(id, { published: false });
   }
 
@@ -193,7 +193,7 @@ export class PostService extends BaseService {
    * Refuses a published post: the drafts list may be stale, and "Delete draft"
    * must never take a live post down. That's `unpublishPost`'s job.
    */
-  async deleteDraft(id: string) {
+  public async deleteDraft(id: string) {
     const existing = await this.postRepository.findById(id);
     if (!existing) {
       this.notFound('Post', id);
@@ -206,7 +206,7 @@ export class PostService extends BaseService {
     await this.postRepository.delete(id);
   }
 
-  async deletePost(id: string) {
+  public async deletePost(id: string) {
     return this.postRepository.delete(id);
   }
 }

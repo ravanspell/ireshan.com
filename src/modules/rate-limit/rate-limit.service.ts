@@ -24,7 +24,7 @@ export class RateLimitService extends BaseService {
    * Counts one hit for `subject` (an IP, email, user id...) under `rule`.
    * @throws TooManyRequestsError once the subject exceeds `rule.limit` in the window.
    */
-  async consume(rule: RateLimitRule, subject: string): Promise<void> {
+  public async consume(rule: RateLimitRule, subject: string): Promise<void> {
     let hit;
     try {
       hit = await this.rateLimits.hit(this.key(rule, subject), rule.windowSeconds);
@@ -52,7 +52,7 @@ export class RateLimitService extends BaseService {
   }
 
   /** Clears `subject`'s counter under `rule`. Best-effort: failures are only logged. */
-  async reset(rule: RateLimitRule, subject: string): Promise<void> {
+  public async reset(rule: RateLimitRule, subject: string): Promise<void> {
     try {
       await this.rateLimits.reset(this.key(rule, subject));
     } catch (error) {
