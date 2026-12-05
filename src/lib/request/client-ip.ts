@@ -3,19 +3,11 @@ import 'server-only';
 import { headers } from 'next/headers';
 
 /**
- * Returns the client IP for rate-limiting purposes.
- *
- * On Vercel, `x-vercel-forwarded-for` is injected by the edge and cannot be
- * forged by the caller — it is used exclusively.
- *
- * On self-hosted Docker deployments, `x-real-ip` / `x-forwarded-for` are only
- * trusted when TRUST_PROXY=1 is set, which signals that a reverse proxy
- * (nginx, Caddy, Traefik …) is in front and strips client-supplied headers
- * before they reach this app. Without that opt-in, those headers are
- * attacker-controlled and must not be used for security decisions.
- *
- * When no IP can be verified, all requests share the 'unknown' bucket. The
- * per-email rate limit still provides meaningful protection in that case.
+ * Client IP for rate-limiting. Source depends on deployment:
+ * - Vercel: `x-vercel-forwarded-for` (edge-injected, unforgeable).
+ * - Self-hosted + `TRUST_PROXY=1`: `x-real-ip` / `x-forwarded-for` trusted
+ *   only when a reverse proxy strips client-supplied values first.
+ * - Otherwise: `'unknown'` — per-email limit still protects individual accounts.
  */
 export async function getClientIp(): Promise<string> {
   // Vercel edge sets this header; clients cannot forge it.
