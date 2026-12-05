@@ -22,7 +22,7 @@ export class TagController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  createTag(formData: FormData) {
+  public createTag(formData: FormData) {
     const input = {
       name: formData.get('name'),
       slug: formData.get('slug'),
@@ -40,7 +40,7 @@ export class TagController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  updateTag(formData: FormData) {
+  public updateTag(formData: FormData) {
     const input = {
       id: formData.get('id'),
       name: formData.get('name'),
@@ -59,7 +59,7 @@ export class TagController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  deleteTag(id: string) {
+  public deleteTag(id: string) {
     return this.run('Failed to delete tag', async () => {
       await this.tagService.deleteTag(id);
       this.revalidate(TAGS_ADMIN_PATH);
@@ -70,13 +70,13 @@ export class TagController extends BaseController {
 
   /** Get tag by slug */
   @Authenticated()
-  getTagBySlug(slug: string) {
+  public getTagBySlug(slug: string) {
     return this.run('Tag not found', () => this.tagService.getTagBySlug(slug));
   }
 
   /** Get all tags */
   @Authenticated()
-  getAllTags() {
+  public getAllTags() {
     return this.run('Failed to fetch tags', () => this.tagService.getAllTags());
   }
 }

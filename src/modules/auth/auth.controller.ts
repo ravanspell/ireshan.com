@@ -16,17 +16,17 @@ export class AuthController extends BaseController {
    * The service validates the credentials itself, so a `ZodError` from it
    * still comes back as field-level `errors`.
    */
-  login(credentials: LoginFormData) {
+  public login(credentials: LoginFormData) {
     return this.run('Authentication failed', () => this.authService.signIn(credentials));
   }
 
   /** Logout action - signs out the current user. */
-  logout() {
+  public logout() {
     return this.run('Logout failed', () => this.authService.signOut());
   }
 
   /** Get current user. Returns null (not an error) when no user is logged in. */
-  getCurrentUser() {
+  public getCurrentUser() {
     return this.run('Failed to get user', () => this.authService.getCurrentUser());
   }
 }

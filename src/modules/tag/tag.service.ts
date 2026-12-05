@@ -14,7 +14,7 @@ export class TagService extends BaseService {
 
   /** Validates slug and name uniqueness before inserting. */
   @Transactional({ isolationLevel: IsolationLevel.Serializable })
-  async createTag(data: CreateTagDto) {
+  public async createTag(data: CreateTagDto) {
     const slugExists = await this.tagRepository.slugExists(data.slug);
     if (slugExists) {
       this.conflict('A tag with this slug already exists');
@@ -28,7 +28,7 @@ export class TagService extends BaseService {
     return this.tagRepository.create(data);
   }
 
-  async getTagBySlug(slug: string) {
+  public async getTagBySlug(slug: string) {
     const tag = await this.tagRepository.findBySlug(slug);
 
     if (!tag) {
@@ -38,7 +38,7 @@ export class TagService extends BaseService {
     return tag;
   }
 
-  async getTagById(id: string) {
+  public async getTagById(id: string) {
     const tag = await this.tagRepository.findById(id);
 
     if (!tag) {
@@ -48,7 +48,7 @@ export class TagService extends BaseService {
     return tag;
   }
 
-  async getAllTags() {
+  public async getAllTags() {
     return this.tagRepository.findAll();
   }
 
@@ -59,7 +59,7 @@ export class TagService extends BaseService {
    * reused rather than looked up again.
    */
   @Authenticated()
-  async findOrCreateByNames(names: string[]) {
+  public async findOrCreateByNames(names: string[]) {
     if (names.length === 0) return [];
 
     return this.tagRepository.findOrCreateManyByName(names);
@@ -67,7 +67,7 @@ export class TagService extends BaseService {
 
   /** Validates slug and name uniqueness when they are being changed. */
   @Transactional({ isolationLevel: IsolationLevel.Serializable })
-  async updateTag(id: string, data: Partial<UpdateTagDto>) {
+  public async updateTag(id: string, data: Partial<UpdateTagDto>) {
     if (data.slug) {
       const slugExists = await this.tagRepository.slugExists(data.slug, id);
       if (slugExists) {
@@ -85,7 +85,7 @@ export class TagService extends BaseService {
     return this.tagRepository.update(id, data);
   }
 
-  async deleteTag(id: string) {
+  public async deleteTag(id: string) {
     return this.tagRepository.delete(id);
   }
 }

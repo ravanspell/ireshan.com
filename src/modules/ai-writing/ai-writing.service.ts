@@ -19,7 +19,7 @@ export class AiWritingService extends BaseService {
   }
 
   /** Calls the LLM with the idea and any prior revision turns. */
-  async generateParagraph({ idea, revisions }: GenerateParagraphDto): Promise<string> {
+  public async generateParagraph({ idea, revisions }: GenerateParagraphDto): Promise<string> {
     // The idea, then each earlier draft followed by the feedback on it.
     return this.llm.complete([
       { role: 'system', content: SYSTEM_PROMPT },

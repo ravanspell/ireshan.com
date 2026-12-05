@@ -21,7 +21,7 @@ export class UserRepository extends BaseRepository {
    * A user's public profile, or null for an id with no auth user (e.g. a
    * deleted account). Selects only the metadata keys a reader may see.
    */
-  async findById(id: string) {
+  public async findById(id: string) {
     const rows = await this.tx.$queryRaw<UserRow[]>`
       SELECT
         id::text                                AS id,

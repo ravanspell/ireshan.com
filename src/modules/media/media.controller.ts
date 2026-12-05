@@ -17,7 +17,7 @@ export class MediaController extends BaseController {
    * Nothing is revalidated: the file isn't referenced until the post is saved.
    */
   @Authenticated()
-  createUploadUrl(input: unknown) {
+  public createUploadUrl(input: unknown) {
     return this.runValidated(createUploadUrlSchema, input, 'Failed to prepare upload', (data) =>
       this.mediaService.createSignedUpload(data),
     );

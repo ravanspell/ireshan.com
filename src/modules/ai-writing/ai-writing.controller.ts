@@ -14,7 +14,7 @@ export class AiWritingController extends BaseController {
 
   /** Writes a paragraph for the editor from the author's prompt. */
   @Authenticated()
-  generateParagraph(input: unknown) {
+  public generateParagraph(input: unknown) {
     return this.runValidated(generateParagraphSchema, input, 'Failed to generate text', (data) =>
       this.aiWritingService.generateParagraph(data),
     );

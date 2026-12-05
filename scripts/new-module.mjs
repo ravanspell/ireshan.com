@@ -148,7 +148,7 @@ export class ${n.pascal}Repository extends BaseRepository {
    * \`return this.db.${n.camel}.create({ data });\`
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub; goes with the TODO above
-  async create(data: Create${n.pascal}Dto): Promise<never> {
+  public async create(data: Create${n.pascal}Dto): Promise<never> {
     throw new Error('${n.pascal}Repository.create is not implemented yet');
   }
 }
@@ -172,7 +172,7 @@ function serviceFile(n, { hasRepository }) {
    * Create a new ${n.label}. Writes require a session.
    */
   @Authenticated()
-  async create${n.pascal}(data: Create${n.pascal}Dto) {
+  public async create${n.pascal}(data: Create${n.pascal}Dto) {
     return this.${n.camel}Repository.create(data);
   }`
     : `  /**
@@ -183,7 +183,7 @@ function serviceFile(n, { hasRepository }) {
    */
   @Authenticated()
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub; goes with the TODO above
-  async create${n.pascal}(data: Create${n.pascal}Dto): Promise<never> {
+  public async create${n.pascal}(data: Create${n.pascal}Dto): Promise<never> {
     throw new Error('${n.pascal}Service.create${n.pascal} is not implemented yet');
   }`;
 
@@ -224,7 +224,7 @@ export class ${n.pascal}Controller extends BaseController {
    * Server Action handler. Once a page shows ${n.label} records, call
    * \`this.revalidate(...)\` with its path after the write.
    */
-  create${n.pascal}(input: unknown) {
+  public create${n.pascal}(input: unknown) {
     return this.runValidated(create${n.pascal}Schema, input, 'Failed to create ${n.label}', (data) =>
       this.${n.camel}Service.create${n.pascal}(data),
     );

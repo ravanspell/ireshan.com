@@ -18,7 +18,7 @@ export class RateLimitRepository extends BaseRepository {
   }
 
   /** Records a hit, starting a new window if the current one has expired. */
-  async hit(key: string, windowSeconds: number): Promise<RateLimitHit> {
+  public async hit(key: string, windowSeconds: number): Promise<RateLimitHit> {
     const window = Prisma.sql`make_interval(secs => ${windowSeconds}::double precision)`;
     const expired = Prisma.sql`rate_limits.window_start <= now() - ${window}`;
 
@@ -34,11 +34,11 @@ export class RateLimitRepository extends BaseRepository {
     return { count: Number(row.count), resetAt: new Date(row.reset_at) };
   }
 
-  async reset(key: string): Promise<void> {
+  public async reset(key: string): Promise<void> {
     await this.tx.rateLimit.deleteMany({ where: { key } });
   }
 
-  async pruneOlderThan(seconds: number): Promise<void> {
+  public async pruneOlderThan(seconds: number): Promise<void> {
     await this.tx.rateLimit.deleteMany({
       where: { windowStart: { lt: new Date(Date.now() - seconds * 1000) } },
     });

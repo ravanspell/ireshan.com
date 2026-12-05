@@ -39,7 +39,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  createPost(formData: FormData) {
+  public createPost(formData: FormData) {
     const input = {
       title: formData.get('title'),
       slug: formData.get('slug'),
@@ -59,7 +59,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  updatePost(formData: FormData) {
+  public updatePost(formData: FormData) {
     const input = {
       id: formData.get('id'),
       title: formData.get('title'),
@@ -82,7 +82,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  upsertPost(input: unknown) {
+  public upsertPost(input: unknown) {
     return this.runValidated(upsertPostSchema, input, 'Failed to save post', async (data) => {
       const post = await this.postService.upsertPost(data);
       this.revalidatePostPages(post.slug);
@@ -95,7 +95,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  unpublishPost(id: string) {
+  public unpublishPost(id: string) {
     return this.runValidated(
       unpublishPostSchema,
       { id },
@@ -114,7 +114,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  deleteDraft(id: string) {
+  public deleteDraft(id: string) {
     return this.runValidated(deleteDraftSchema, { id }, 'Failed to delete draft', async (data) => {
       await this.postService.deleteDraft(data.id);
       // Drafts aren't on the blog; only the admin lists change.
@@ -127,7 +127,7 @@ export class PostController extends BaseController {
    * Server Action handler
    */
   @Authenticated()
-  deletePost(id: string) {
+  public deletePost(id: string) {
     return this.run('Failed to delete post', async () => {
       await this.postService.deletePost(id);
       this.revalidatePostPages();
@@ -137,36 +137,36 @@ export class PostController extends BaseController {
   // ---------- Reads ----------
 
   /** Get a published post by slug - the public blog route. */
-  getPublishedPostBySlug(slug: string) {
+  public getPublishedPostBySlug(slug: string) {
     return this.run('Post not found', () => this.postService.getPublishedPostBySlug(slug));
   }
 
   /** Get all published posts - the public blog index. */
-  getPublishedPosts() {
+  public getPublishedPosts() {
     return this.run('Failed to fetch posts', () => this.postService.getPublishedPosts());
   }
 
   /** Get a post by slug including drafts. Requires a session. */
   @Authenticated()
-  getPostBySlug(slug: string) {
+  public getPostBySlug(slug: string) {
     return this.run('Post not found', () => this.postService.getPostBySlug(slug));
   }
 
   /** Get a post by id including drafts - what the editor loads. Requires a session. */
   @Authenticated()
-  getPostById(id: string) {
+  public getPostById(id: string) {
     return this.run('Post not found', () => this.postService.getPostById(id));
   }
 
   /** Get all posts including drafts - the admin list. Requires a session. */
   @Authenticated()
-  getAllPosts(options?: { includeContent?: boolean }) {
+  public getAllPosts(options?: { includeContent?: boolean }) {
     return this.run('Failed to fetch posts', () => this.postService.getAllPosts(options));
   }
 
   /** Unpublished posts only - the admin drafts list. Requires a session. */
   @Authenticated()
-  getDraftPosts() {
+  public getDraftPosts() {
     return this.run('Failed to fetch drafts', () => this.postService.getDraftPosts());
   }
 }

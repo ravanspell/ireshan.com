@@ -15,7 +15,7 @@ export class UserService extends BaseService {
    * A user's public profile (name, avatar), or null for an id with no auth
    * user. Public: it backs the author byline on published posts.
    */
-  async getPublicProfile(id: string) {
+  public async getPublicProfile(id: string) {
     return this.userRepository.findById(id);
   }
 }
