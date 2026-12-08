@@ -157,7 +157,6 @@ export class ${n.pascal}Repository extends BaseRepository {
 
 function serviceFile(n, { hasRepository }) {
   const imports = [
-    `import { Authenticated } from '@lib/auth/authenticated';`,
     `import { BaseService } from '@lib/core/base.service';`,
     ...(hasRepository ? [`import { ${n.pascal}Repository } from './${n.name}.repository';`] : []),
     `import type { Create${n.pascal}Dto } from './${n.name}.dto';`,
@@ -168,20 +167,16 @@ function serviceFile(n, { hasRepository }) {
     super();
   }
 
-  /**
-   * Create a new ${n.label}. Writes require a session.
-   */
-  @Authenticated()
+  /** Create a new ${n.label}. Access is checked by the controller. */
   public async create${n.pascal}(data: Create${n.pascal}Dto) {
     return this.${n.camel}Repository.create(data);
   }`
     : `  /**
-   * Create a new ${n.label}. Writes require a session.
+   * Create a new ${n.label}. Access is checked by the controller.
    *
    * TODO: implement. This module has no repository, so the work happens here
    * (e.g. a call to an outside API) or in another module's service.
    */
-  @Authenticated()
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub; goes with the TODO above
   public async create${n.pascal}(data: Create${n.pascal}Dto): Promise<never> {
     throw new Error('${n.pascal}Service.create${n.pascal} is not implemented yet');
@@ -204,7 +199,8 @@ ${body}
 }
 
 function controllerFile(n) {
-  return `import { BaseController } from '@lib/core/base.controller';
+  return `import { Authenticated } from '@lib/auth/authenticated.decorator';
+import { BaseController } from '@lib/core/base.controller';
 import { ${n.pascal}Service } from './${n.name}.service';
 import { create${n.pascal}Schema } from './${n.name}.dto';
 
@@ -223,7 +219,12 @@ export class ${n.pascal}Controller extends BaseController {
    * Create a new ${n.label}
    * Server Action handler. Once a page shows ${n.label} records, call
    * \`this.revalidate(...)\` with its path after the write.
+   *
+   * TODO: require a permission: add one to \`PERMISSIONS\` in
+   * src/lib/constants/permissions.ts, then use
+   * \`@Authenticated({ permissions: [PERMISSIONS.<KEY>] })\`.
    */
+  @Authenticated()
   public create${n.pascal}(input: unknown) {
     return this.runValidated(create${n.pascal}Schema, input, 'Failed to create ${n.label}', (data) =>
       this.${n.camel}Service.create${n.pascal}(data),
@@ -268,8 +269,8 @@ import { ${n.camel}Controller } from '@lib/composition';
 /**
  * Server Action: Create ${n.title}
  *
- * The controller validates \`input\` against \`create${n.pascal}Schema\`, and
- * \`${n.pascal}Service\` requires a session.
+ * \`${n.pascal}Controller\` checks access and validates \`input\` against
+ * \`create${n.pascal}Schema\`.
  */
 export async function create${n.pascal}Action(input: unknown) {
   return ${n.camel}Controller.create${n.pascal}(input);
