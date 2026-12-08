@@ -2,24 +2,14 @@ import { postController, tagController } from '@lib/composition';
 import { notFound } from 'next/navigation';
 import BlogEditorTemplate from '@templates/BlogEditor/BlogEditorTemplate';
 
-/**
- * Every existing tag, for the editor's autocomplete. A failure here is not
- * worth losing the editor over - the field still accepts free text, so an
- * empty suggestion list only costs the author a shortcut.
- */
+/** Tag names for the editor's autocomplete, or none if they fail to load. */
 async function getTagSuggestions(): Promise<string[]> {
   const result = await tagController.getAllTags();
 
   return result.success ? result.data.map((tag) => tag.name) : [];
 }
 
-/**
- * Editor page.
- *
- * A Server Component so an existing post can be loaded before render - the only
- * client-side piece is the editor itself. `?id=` switches it from "new post" to
- * editing an existing one; without it, a blank draft.
- */
+/** Post editor: a blank draft, or the post given by `?id=`. */
 export default async function EditorPage({
   searchParams,
 }: {
@@ -31,8 +21,6 @@ export default async function EditorPage({
     return <BlogEditorTemplate tagSuggestions={await getTagSuggestions()} />;
   }
 
-  // Drafts included - this read requires a session, which middleware has
-  // already enforced for /admin, and PostService re-checks regardless.
   const [result, tagSuggestions] = await Promise.all([
     postController.getPostById(id),
     getTagSuggestions(),
@@ -46,7 +34,8 @@ export default async function EditorPage({
 
   return (
     <BlogEditorTemplate
-      // The template seeds its state and Editor.js once, so another post needs a fresh instance.
+      // A fresh editor per post.
+      // change the key would re-mount the component
       key={post.id}
       articleId={post.id}
       initialTitle={post.title}

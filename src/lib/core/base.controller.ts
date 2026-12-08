@@ -37,6 +37,32 @@ export abstract class BaseController {
   constructor() {}
 
   /**
+   * Builds the failure result for a domain error. Used by `handleError` and by
+   * `@Authenticated()`, so every failure has the same shape.
+   *
+   * @param error - The domain error
+   * @returns The error's message, code and HTTP status, plus `retryAfterSeconds` for rate limits
+   *
+   * @example
+   * ```ts
+   * BaseController.toFailureResult(new ForbiddenError());
+   * // { success: false, error: 'Access denied', code: 'FORBIDDEN', httpStatus: 403 }
+   * ```
+   */
+  public static toFailureResult(error: DomainError): ControllerResult<never> {
+    const base = {
+      success: false as const,
+      error: error.message,
+      code: error.code,
+      httpStatus: error.httpStatus,
+    };
+    if (error instanceof TooManyRequestsError) {
+      return { ...base, retryAfterSeconds: error.retryAfterSeconds };
+    }
+    return base;
+  }
+
+  /**
    * Runs `fn` and wraps its outcome in a {@link ControllerResult}.
    *
    * @example
@@ -102,16 +128,7 @@ export abstract class BaseController {
     }
 
     if (error instanceof DomainError) {
-      const base = {
-        success: false as const,
-        error: error.message,
-        code: error.code,
-        httpStatus: error.httpStatus,
-      };
-      if (error instanceof TooManyRequestsError) {
-        return { ...base, retryAfterSeconds: error.retryAfterSeconds };
-      }
-      return base;
+      return BaseController.toFailureResult(error);
     }
 
     this.logError(`Unexpected error: ${fallbackMessage}`, error);

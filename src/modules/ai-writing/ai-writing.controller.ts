@@ -1,7 +1,8 @@
 import { BaseController } from '@lib/core/base.controller';
 import { AiWritingService } from './ai-writing.service';
 import { generateParagraphSchema } from './ai-writing.dto';
-import { Authenticated } from '@/lib/auth/authenticated';
+import { Authenticated } from '@lib/auth/authenticated.decorator';
+import { PERMISSIONS } from '@lib/constants/permissions';
 
 /**
  * AI Writing Controller
@@ -13,7 +14,7 @@ export class AiWritingController extends BaseController {
   }
 
   /** Writes a paragraph for the editor from the author's prompt. */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.AI_GENERATE] })
   public generateParagraph(input: unknown) {
     return this.runValidated(generateParagraphSchema, input, 'Failed to generate text', (data) =>
       this.aiWritingService.generateParagraph(data),

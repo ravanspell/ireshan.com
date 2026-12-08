@@ -1,0 +1,24 @@
+/// A permission key, e.g. `post:delete` (see `src/lib/constants/permissions.ts`).
+model Permission {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  roles RolePermission[]
+  users UserPermission[]
+
+  @@map("permissions")
+}
+
+/// A permission granted to a user directly. `userId` is an `auth.users` id (no FK).
+model UserPermission {
+  userId       String     @map("user_id")
+  permissionId String     @map("permission_id")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@index([permissionId])
+  @@map("user_permissions")
+}

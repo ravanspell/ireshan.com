@@ -1,35 +1,37 @@
 import { createClient } from '@lib/supabase/client';
 
 /**
- * Browser-side session store: one client, one `getUser()` and one
- * `onAuthStateChange` per tab, shared by every consumer.
+ * Browser session store.
  *
- * A module store rather than a context, so a leaf can subscribe without
- * wrapping the tree in a provider - which would opt `/blog` out of static
- * rendering.
- *
- * Presentation only. `proxy.ts` gates pages and `AuthService` gates every
- * mutation; a tampered snapshot buys a link that redirects to `/login`.
+ * One Supabase client and auth listener per tab, shared by every `useSession()` consumer.
+ * Presentation only: it tells the UI whether someone is signed in, not their roles or
+ * permissions - controllers enforce access with `@Authenticated()`.
  */
 
-/** The fields a UI may show. Nothing sensitive. */
+/** The user fields the UI may show. */
 export interface SessionUser {
+  /** Supabase user id. */
   id: string;
+  /** Email address, or `null`. */
   email: string | null;
+  /** Display name: `full_name`, `name`, or the email's local part. */
   name: string | null;
+  /** Avatar URL, or `null`. */
   avatarUrl: string | null;
 }
 
-/** `loading` is distinct so callers can render nothing instead of flashing. */
+/** Session state. `loading` lets the UI render nothing until the first check finishes. */
 export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
 
+/** What subscribers read. */
 export interface SessionSnapshot {
+  /** Whether someone is signed in, or still checking. */
   status: SessionStatus;
+  /** The signed-in user, or `null`. */
   user: SessionUser | null;
 }
 
-// Reused, never rebuilt: `useSyncExternalStore` re-renders on every new
-// reference `getSnapshot()` hands back.
+// Reused, not rebuilt: `useSyncExternalStore` re-renders on every new reference.
 const LOADING: SessionSnapshot = Object.freeze({ status: 'loading', user: null });
 const ANONYMOUS: SessionSnapshot = Object.freeze({ status: 'anonymous', user: null });
 
@@ -38,6 +40,12 @@ let started = false;
 
 const listeners = new Set<() => void>();
 
+/**
+ * Maps a Supabase user to the fields the UI may show.
+ *
+ * @param user - The Supabase user
+ * @returns The user's display fields
+ */
 function toSessionUser(user: {
   id: string;
   email?: string;
@@ -54,16 +62,19 @@ function toSessionUser(user: {
   };
 }
 
+/**
+ * Replaces the snapshot and notifies subscribers, only when the status or user changed.
+ *
+ * @param next - The new snapshot
+ */
 function publish(next: SessionSnapshot) {
-  // Swap only on a real change, so a token refresh re-renders nobody.
   if (next.status === snapshot.status && next.user?.id === snapshot.user?.id) return;
 
   snapshot = next;
   listeners.forEach((listener) => listener());
 }
 
-/** Starts once per tab, and is never torn down - the warm snapshot avoids a
- *  `loading` flash on the next navigation. */
+/** Loads the user and listens for sign-in changes. Runs once per tab and is never torn down. */
 function start() {
   if (started) return;
   started = true;
@@ -72,13 +83,12 @@ function start() {
   try {
     supabase = createClient();
   } catch {
-    // No public env vars (Storybook, previews). Cosmetic state must not throw.
+    // No Supabase env vars (Storybook, previews): treat as signed out.
     publish(ANONYMOUS);
     return;
   }
 
-  // `getUser()` over `getSession()`: it revalidates, so an expired cookie
-  // doesn't leave admin chrome on screen.
+  // `getUser()`, not `getSession()`: it revalidates with Supabase.
   supabase.auth
     .getUser()
     .then(({ data }) => {
@@ -93,6 +103,12 @@ function start() {
   });
 }
 
+/**
+ * Subscribes to session changes, starting the store on first use.
+ *
+ * @param listener - Called when the snapshot changes
+ * @returns A function that unsubscribes
+ */
 export function subscribeToSession(listener: () => void): () => void {
   listeners.add(listener);
   start();
@@ -102,11 +118,20 @@ export function subscribeToSession(listener: () => void): () => void {
   };
 }
 
+/**
+ * Gets the current snapshot in the browser.
+ *
+ * @returns The current snapshot
+ */
 export function getSessionSnapshot(): SessionSnapshot {
   return snapshot;
 }
 
-/** Always `loading`: this render is cached and shared, so it can never claim a user. */
+/**
+ * Gets the snapshot for server rendering: always `loading`, since that render is shared.
+ *
+ * @returns The `loading` snapshot
+ */
 export function getServerSessionSnapshot(): SessionSnapshot {
   return LOADING;
 }

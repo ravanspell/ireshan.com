@@ -7,17 +7,12 @@ export const metadata = {
   title: 'Drafts',
 };
 
-/**
- * Drafts page. Dynamic, because `getDraftPosts` reads the session - and a
- * cached list would hide a draft saved a moment ago. Gated by middleware, and
- * by the service again.
- */
+/** Lists unpublished posts. */
 export default async function AdminDraftsPage() {
   const result = await postController.getDraftPosts();
 
   if (!result.success) {
-    // The session lapsed after middleware let the request through: log in
-    // again rather than reporting it as a failure of the list.
+    // Signed out: send to login.
     if (result.code === 'UNAUTHORIZED') {
       redirect(ROUTES.LOGIN);
     }

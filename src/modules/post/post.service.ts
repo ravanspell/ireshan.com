@@ -1,4 +1,4 @@
-import { currentUser } from '@lib/auth/authenticated';
+import { currentUser } from '@lib/auth/auth-utils';
 import { BaseService, Transactional } from '@lib/core/base.service';
 import { PostRepository } from './post.repository';
 import { TagService } from '@modules/tag/tag.service';
@@ -69,12 +69,12 @@ export class PostService extends BaseService {
     return { ...post, author: await this.userService.getPublicProfile(post.authorId) };
   }
 
-  // ---------- Authenticated reads (drafts included) ----------
+  // ---------- Reads that include drafts ----------
+  //
+  // Unpublished content is not public. Access is checked by the caller (the
+  // controller's `@Authenticated()`), not here, so other features can reuse these.
 
-  /**
-   * Every post including drafts - the admin list. Requires a session, because
-   * unpublished content is not public.
-   */
+  /** Every post including drafts - the admin list. */
   public async getAllPosts(options?: { includeContent?: boolean }) {
     return this.postRepository.findAll({
       includeContent: options?.includeContent ?? false,
@@ -82,14 +82,14 @@ export class PostService extends BaseService {
   }
 
   /**
-   * Unpublished posts, last edited first - the admin drafts list. Requires a
-   * session; the cards render from `excerpt`, the editor loads content by id.
+   * Unpublished posts, last edited first - the admin drafts list. The cards
+   * render from `excerpt`; the editor loads content by id.
    */
   public async getDraftPosts() {
     return this.postRepository.findAll({ published: false, includeContent: false });
   }
 
-  /** A post by slug, drafts included. Requires a session. */
+  /** A post by slug, drafts included. */
   public async getPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug);
 
@@ -100,7 +100,7 @@ export class PostService extends BaseService {
     return post;
   }
 
-  /** A post by id, drafts included. Requires a session. */
+  /** A post by id, drafts included. */
   public async getPostById(id: string) {
     const post = await this.postRepository.findById(id);
 
@@ -109,6 +109,17 @@ export class PostService extends BaseService {
     }
 
     return post;
+  }
+
+  /** Whether a post is live, without loading its content. */
+  public async isPublished(id: string): Promise<boolean> {
+    const published = await this.postRepository.findPublishedState(id);
+
+    if (published === null) {
+      this.notFound('Post', id);
+    }
+
+    return published;
   }
 
   // ---------- Writes ----------
