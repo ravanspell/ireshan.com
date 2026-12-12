@@ -226,7 +226,7 @@ Names must be kebab-case, such as `invoice` or `invoice-item`. The script refuse
 The script prints these next steps for a module with a repository:
 
 1. Add the model to `prisma/schema.prisma`. The script prints an example that follows the existing models' conventions. Then run `npx prisma migrate dev --name add_invoice_item`.
-2. Replace the stub in `invoice-item.repository.ts` with a Prisma query through `this.db.invoiceItem`.
+2. Replace the stub in `invoice-item.repository.ts` with a Prisma query through `this.tx.invoiceItem`.
 3. Replace the placeholder `name` field in `invoice-item.dto.ts` with the real fields.
 4. Call `createInvoiceItemAction` from a page or form.
 

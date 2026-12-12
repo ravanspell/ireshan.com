@@ -1,4 +1,3 @@
-import { Db } from '@lib/db';
 import { Prisma } from '@generated/prisma/client';
 import { BaseRepository } from '@lib/core/base.repository';
 
@@ -13,10 +12,6 @@ export interface RateLimitHit {
  * atomic statement, timed by the database clock.
  */
 export class RateLimitRepository extends BaseRepository {
-  constructor(db: Db) {
-    super(db);
-  }
-
   /** Records a hit, starting a new window if the current one has expired. */
   public async hit(key: string, windowSeconds: number): Promise<RateLimitHit> {
     const window = Prisma.sql`make_interval(secs => ${windowSeconds}::double precision)`;

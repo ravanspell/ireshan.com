@@ -126,8 +126,7 @@ export type Create${n.pascal}Dto = z.infer<typeof create${n.pascal}Schema>;
 }
 
 function repositoryFile(n) {
-  return `import type { Db } from '@lib/db';
-import { BaseRepository } from '@lib/core/base.repository';
+  return `import { BaseRepository } from '@lib/core/base.repository';
 import type { Create${n.pascal}Dto } from './${n.name}.dto';
 
 /**
@@ -136,16 +135,12 @@ import type { Create${n.pascal}Dto } from './${n.name}.dto';
  * modules go through \`${n.pascal}Service\`.
  */
 export class ${n.pascal}Repository extends BaseRepository {
-  constructor(private db: Db) {
-    super();
-  }
-
   /**
    * Create a new ${n.label}.
    *
    * TODO: add \`model ${n.pascal}\` to prisma/schema.prisma, run
    * \`npx prisma migrate dev --name add_${n.snake}\`, then replace the body with
-   * \`return this.db.${n.camel}.create({ data });\`
+   * \`return this.tx.${n.camel}.create({ data });\`
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub; goes with the TODO above
   public async create(data: Create${n.pascal}Dto): Promise<never> {
@@ -355,7 +350,7 @@ function nextSteps(n, { hasRepository, hasController }, wired) {
 
      then run: npx prisma migrate dev --name add_${n.snake}`);
     steps.push(
-      `Replace the stub in src/modules/${n.name}/${n.name}.repository.ts with a query through this.db.${n.camel}.`,
+      `Replace the stub in src/modules/${n.name}/${n.name}.repository.ts with a query through this.tx.${n.camel}.`,
     );
   } else {
     steps.push(`Implement create${n.pascal} in src/modules/${n.name}/${n.name}.service.ts.`);
