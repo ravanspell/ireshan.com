@@ -7,12 +7,16 @@ import { getTransactionClient } from '@lib/transaction';
  * All repository classes should extend this base class
  */
 export abstract class BaseRepository {
-  constructor(protected readonly db: Db) {}
+  /**
+   * Private so subclasses can't query it directly: a query on `db` inside a
+   * `@Transactional` method would run outside the transaction.
+   */
+  constructor(private readonly db: Db) {}
 
   /**
    * Returns the active Prisma transaction client when inside a `@Transactional`
-   * method, or the global `db` instance otherwise. Repositories should use
-   * `this.tx` instead of `this.db` for all Prisma calls.
+   * method, or the global `db` instance otherwise. The only way repositories
+   * reach Prisma.
    */
   protected get tx(): Db | Prisma.TransactionClient {
     return getTransactionClient() ?? this.db;

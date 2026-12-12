@@ -1,4 +1,3 @@
-import { Db } from '@lib/db';
 import { BaseRepository } from '@lib/core/base.repository';
 import { toTag } from './tag.model';
 import { CreateTagDto, UpdateTagDto } from './tag.dto';
@@ -9,10 +8,6 @@ import { slugify } from '@lib/slug';
  * Handles data access for Tag entities
  */
 export class TagRepository extends BaseRepository {
-  constructor(db: Db) {
-    super(db);
-  }
-
   /**
    * Create a new tag
    */

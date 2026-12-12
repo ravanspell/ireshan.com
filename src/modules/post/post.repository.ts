@@ -1,4 +1,3 @@
-import { Db } from '@lib/db';
 import { BaseRepository } from '@lib/core/base.repository';
 import { toPost } from './post.model';
 import { CreatePostDto, UpdatePostDto } from './post.dto';
@@ -28,10 +27,6 @@ type UpdatePostData = Partial<Omit<UpdatePostDto, 'id' | 'tagNames'>> & {
 };
 
 export class PostRepository extends BaseRepository {
-  constructor(db: Db) {
-    super(db);
-  }
-
   /**
    * Create a new post
    */

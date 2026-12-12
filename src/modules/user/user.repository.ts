@@ -1,4 +1,3 @@
-import { Db } from '@lib/db';
 import { BaseRepository } from '@lib/core/base.repository';
 import { toUser, type UserRow } from './user.model';
 
@@ -13,10 +12,6 @@ import { toUser, type UserRow } from './user.model';
  * don't model. Read-only - Supabase Auth remains the only writer.
  */
 export class UserRepository extends BaseRepository {
-  constructor(db: Db) {
-    super(db);
-  }
-
   /**
    * A user's public profile, or null for an id with no auth user (e.g. a
    * deleted account). Selects only the metadata keys a reader may see.
