@@ -30,9 +30,9 @@ src/
 │   ├── page.tsx                 # portfolio home page
 │   ├── blog/                    # public blog: index and [slug]
 │   ├── login/
-│   ├── admin/                   # dashboard (drafts, editor), signed-in users only
+│   ├── admin/                   # dashboard (drafts, editor), signed-in users; actions need permissions
 │   └── actions/                 # Server Actions, one file per domain
-├── modules/<domain>/            # ai-writing, auth, media, post, rate-limit, tag, user
+├── modules/<domain>/            # ai-writing, auth, media, permission, post, rate-limit, role, tag, user
 │   ├── <domain>.dto.ts
 │   ├── <domain>.model.ts
 │   ├── <domain>.controller.ts
@@ -42,10 +42,10 @@ src/
 ├── lib/
 │   ├── composition.ts           # composition root: wires the modules, exports controllers
 │   ├── core/                    # BaseController, BaseService, BaseRepository
-│   ├── auth/                    # @Authenticated(), session store, login redirects
+│   ├── auth/                    # @Authenticated(), access policy, session store, login redirects
 │   ├── supabase/                # browser, server and proxy clients, session policy
 │   ├── ai/                      # LLM client
-│   ├── constants/               # routes, rate limits, media, code languages
+│   ├── constants/               # routes, rate limits, media, code languages, permissions
 │   ├── db.ts                    # Prisma client
 │   └── *.ts                     # helpers: slug, date, errors, editor content and tools
 ├── components/                  # atomic design
@@ -57,7 +57,7 @@ src/
 ├── styles/                      # Tailwind theme and Editor.js styles
 ├── generated/prisma/            # Prisma client, created by `prisma generate` (not committed)
 └── proxy.ts                     # refreshes the session, sends anonymous visitors to /login
-prisma/                          # schema.prisma and migrations
+prisma/                          # schema files (schema, roles, permissions) and migrations
 scripts/new-module.mjs           # module generator (`npm run new:module`)
 ```
 
@@ -80,25 +80,25 @@ Routing only. Pages and layouts get their data from a controller, never from a s
 
 Each module owns one domain. Calls go one way: controller → service → repository.
 
-| File                     | Purpose                                                                                                                                                | Imported by                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `<domain>.dto.ts`        | Zod schemas for the module's input and the types inferred from them.                                                                                   | Server and client, so forms reuse the same validation |
-| `<domain>.model.ts`      | Domain types and the functions that map Prisma rows to them.                                                                                           | Server, and client components through `import type`   |
-| `<domain>.controller.ts` | Validates input against the dto schema, calls the service, revalidates pages after a write and returns a `ControllerResult`. Extends `BaseController`. | `@lib/composition`                                    |
-| `<domain>.service.ts`    | Business logic. Methods that need a signed-in user are marked `@Authenticated()`. Extends `BaseService`.                                               | The module's controller, and other modules' services  |
-| `<domain>.repository.ts` | Database access through Prisma. Only the service calls it. Extends `BaseRepository`.                                                                   | The module's service                                  |
-| `<domain>.module.ts`     | Factory that builds the module's classes from the dependencies it's given.                                                                             | `@lib/composition`                                    |
+| File                     | Purpose                                                                                                                                                                                                                                    | Imported by                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `<domain>.dto.ts`        | Zod schemas for the module's input and the types inferred from them.                                                                                                                                                                       | Server and client, so forms reuse the same validation |
+| `<domain>.model.ts`      | Domain types and the functions that map Prisma rows to them.                                                                                                                                                                               | Server, and client components through `import type`   |
+| `<domain>.controller.ts` | Validates input against the dto schema, calls the service, revalidates pages after a write and returns a `ControllerResult`. Checks access with `@Authenticated()` (see [Access control](#access-control-rbac)). Extends `BaseController`. | `@lib/composition`                                    |
+| `<domain>.service.ts`    | Business logic, with no permission checks, so any feature can reuse it. Extends `BaseService`.                                                                                                                                             | The module's controller, and other modules' services  |
+| `<domain>.repository.ts` | Database access through Prisma. Only the service calls it. Extends `BaseRepository`.                                                                                                                                                       | The module's service                                  |
+| `<domain>.module.ts`     | Factory that builds the module's classes from the dependencies it's given.                                                                                                                                                                 | `@lib/composition`                                    |
 
 Not every module has every file:
 
-- `user` and `rate-limit` have no controller or dto, because only other modules use them.
+- `user`, `rate-limit`, `permission` and `role` have no controller or dto, because only other modules (and `composition.ts`) use them.
 - `auth`, `media` and `ai-writing` have no repository, because they talk to Supabase or the LLM instead of Prisma.
 
 ### `lib/`
 
 Shared code for the whole app.
 
-- `composition.ts` is the composition root. It creates each module in dependency order, passes it the services it depends on, installs the session check that `@Authenticated()` uses, and exports only the controllers.
+- `composition.ts` is the composition root. It creates each module in dependency order, passes it the services it depends on, installs the session check and access resolver that `@Authenticated()` uses, and exports only the controllers.
 - `core/` holds the base classes that controllers, services and repositories extend.
 - `auth/`, `supabase/`, `ai/`, `request/` and `db.ts` are server infrastructure. Modules use them. Components never import them, except for the browser client in `supabase/client.ts`.
 - The remaining files are pure helpers that both client and server can import, such as `slug.ts`, `date.ts`, `errors.ts` and the Editor.js helpers.
@@ -124,7 +124,39 @@ Import through the aliases in `tsconfig.json` instead of relative paths: `@/*` f
 - Pages and Server Actions use the controllers exported from `@lib/composition`. They never create a service or repository themselves.
 - Only `composition.ts` connects modules. A module gets the services it depends on through its factory's arguments, never by importing another module's instance.
 - Classes built in `composition.ts` live for the whole server process and are shared by all requests, so they must not keep per-request state on `this`.
-- `proxy.ts` only redirects page requests. It is not an authorisation boundary: Server Actions can be called from any route, so services check the session with `@Authenticated()`.
+- `proxy.ts` only redirects page requests. It is not an authorisation boundary: Server Actions can be called from any route, so controllers check access with `@Authenticated()`.
+
+### Access control (RBAC)
+
+Permissions are assigned to roles. Users get roles, and can also be granted individual permissions directly. A user's effective permissions are their roles' permissions plus their direct grants.
+
+| Where                                     | What                                                                                                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/constants/permissions.ts`        | `PERMISSIONS`: every permission key. Roles aren't defined in code; they live in the database.                                                        |
+| `modules/permission`                      | `permissions` and `user_permissions` (direct grants). Schema: `prisma/permissions.prisma`.                                                           |
+| `modules/role`                            | `roles`, `role_permissions` and `user_roles`. Schema: `prisma/roles.prisma`.                                                                         |
+| `src/lib/auth/authenticated.decorator.ts` | `@Authenticated()`.                                                                                                                                  |
+| `src/lib/auth/auth-utils.ts`              | `currentUser()`, plus the session check composition installs.                                                                                        |
+| `src/lib/auth/permission-utils.ts`        | `currentAccess()`, `hasPermissions()`, `hasAnyRole()` and `assertPermissions()` for in-method checks, plus the access resolver composition installs. |
+| `src/lib/auth/access-policy.ts`           | The rules, as pure functions.                                                                                                                        |
+
+Access is checked in controllers only. Services stay free of auth checks, so any feature can call them. Put `@Authenticated()` on every controller method that isn't public:
+
+```ts
+@Authenticated()                                                                            // any signed-in user
+@Authenticated({ permissions: [PERMISSIONS.POST_DELETE] })                                  // all listed permissions
+@Authenticated({ roles: ['admin', 'editor'] })                                              // any listed role
+@Authenticated({ roles: ['admin'], permissions: [PERMISSIONS.POST_PUBLISH] })               // both
+@Authenticated({ roles: ['admin'], permissions: [PERMISSIONS.POST_PUBLISH], match: 'any' }) // either
+```
+
+A refused call resolves with a failure result instead of throwing: `code: 'UNAUTHORIZED'` (401) with no session, `code: 'FORBIDDEN'` (403) without access. Access is read from the database on every call, so a change applies to the user's next request.
+
+When the rule depends on the input or stored data, check inside the controller method, within `run()`. For example, `PostController` requires `post:publish` only when a save changes whether the post is live:
+
+```ts
+if (published !== current) assertPermissions(PERMISSIONS.POST_PUBLISH); // FORBIDDEN result
+```
 
 ### Adding a feature
 
@@ -144,13 +176,13 @@ The `--` passes the name and options to the script instead of to npm.
 
 For `invoice-item`, it creates these files in `src/modules/invoice-item/`:
 
-| File                         | Contains                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `invoice-item.dto.ts`        | The Zod schema for the input, with a placeholder `name` field.                                          |
-| `invoice-item.repository.ts` | Database access. Its `create` method throws until the Prisma model exists, so nothing pretends to save. |
-| `invoice-item.service.ts`    | Business logic. `createInvoiceItem` requires a signed-in user (`@Authenticated()`).                     |
-| `invoice-item.controller.ts` | Validates the input against the schema, then calls the service.                                         |
-| `invoice-item.module.ts`     | The factory that builds the module's classes.                                                           |
+| File                         | Contains                                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice-item.dto.ts`        | The Zod schema for the input, with a placeholder `name` field.                                                                                                             |
+| `invoice-item.repository.ts` | Database access. Its `create` method throws until the Prisma model exists, so nothing pretends to save.                                                                    |
+| `invoice-item.service.ts`    | Business logic, with no auth checks.                                                                                                                                       |
+| `invoice-item.controller.ts` | Validates the input against the schema, then calls the service. `createInvoiceItem` requires a signed-in user (`@Authenticated()`); swap in a permission once you add one. |
+| `invoice-item.module.ts`     | The factory that builds the module's classes.                                                                                                                              |
 
 It also creates the Server Action `createInvoiceItemAction` in `src/app/actions/invoice-item.ts`. In `src/lib/composition.ts`, it adds the module's import, its factory call and the `invoiceItemController` export.
 
