@@ -1,6 +1,8 @@
 import { BaseController } from '@lib/core/base.controller';
 import { PostService } from './post.service';
-import { Authenticated } from '@lib/auth/authenticated';
+import { assertPermissions } from '@lib/auth/permission-utils';
+import { Authenticated } from '@lib/auth/authenticated.decorator';
+import { PERMISSIONS } from '@lib/constants/permissions';
 import {
   createPostSchema,
   deleteDraftSchema,
@@ -32,13 +34,31 @@ export class PostController extends BaseController {
     );
   }
 
+  /**
+   * Changing whether a post is live needs `post:publish` on top of the
+   * `post:write` the write methods require. Only the data can tell: the
+   * editor's save sends `published` every time, so it is compared with the
+   * stored state. Editing a live post that stays live needs only `post:write`.
+   *
+   * @param id The post being updated, or undefined for a new post.
+   * @throws ForbiddenError, which `run()` turns into a `FORBIDDEN` result.
+   */
+  private async assertCanSetPublished(id: string | undefined, published: boolean | undefined) {
+    if (published === undefined) return;
+
+    const current = id ? await this.postService.isPublished(id) : false;
+    if (published !== current) {
+      assertPermissions(PERMISSIONS.POST_PUBLISH);
+    }
+  }
+
   // ---------- Writes ----------
 
   /**
    * Create a new post
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_WRITE] })
   public createPost(formData: FormData) {
     const input = {
       title: formData.get('title'),
@@ -48,6 +68,7 @@ export class PostController extends BaseController {
     };
 
     return this.runValidated(createPostSchema, input, 'Failed to create post', async (data) => {
+      await this.assertCanSetPublished(undefined, data.published);
       const post = await this.postService.createPost(data);
       this.revalidatePostPages(post.slug);
       return post;
@@ -58,7 +79,7 @@ export class PostController extends BaseController {
    * Update an existing post
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_WRITE] })
   public updatePost(formData: FormData) {
     const input = {
       id: formData.get('id'),
@@ -71,6 +92,7 @@ export class PostController extends BaseController {
     };
 
     return this.runValidated(updatePostSchema, input, 'Failed to update post', async (data) => {
+      await this.assertCanSetPublished(data.id, data.published);
       const post = await this.postService.updatePost(data.id, data);
       this.revalidatePostPages(post.slug);
       return post;
@@ -81,9 +103,10 @@ export class PostController extends BaseController {
    * Upsert a post (create or update) - what the editor's save calls.
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_WRITE] })
   public upsertPost(input: unknown) {
     return this.runValidated(upsertPostSchema, input, 'Failed to save post', async (data) => {
+      await this.assertCanSetPublished(data.id, data.published);
       const post = await this.postService.upsertPost(data);
       this.revalidatePostPages(post.slug);
       return post;
@@ -94,7 +117,7 @@ export class PostController extends BaseController {
    * Move a published post back to draft
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_PUBLISH] })
   public unpublishPost(id: string) {
     return this.runValidated(
       unpublishPostSchema,
@@ -113,7 +136,7 @@ export class PostController extends BaseController {
    * Permanently delete an unpublished post
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_DELETE] })
   public deleteDraft(id: string) {
     return this.runValidated(deleteDraftSchema, { id }, 'Failed to delete draft', async (data) => {
       await this.postService.deleteDraft(data.id);
@@ -126,7 +149,7 @@ export class PostController extends BaseController {
    * Delete a post
    * Server Action handler
    */
-  @Authenticated()
+  @Authenticated({ permissions: [PERMISSIONS.POST_DELETE] })
   public deletePost(id: string) {
     return this.run('Failed to delete post', async () => {
       await this.postService.deletePost(id);
@@ -146,26 +169,26 @@ export class PostController extends BaseController {
     return this.run('Failed to fetch posts', () => this.postService.getPublishedPosts());
   }
 
-  /** Get a post by slug including drafts. Requires a session. */
-  @Authenticated()
+  /** Get a post by slug including drafts. Requires `post:read`. */
+  @Authenticated({ permissions: [PERMISSIONS.POST_READ] })
   public getPostBySlug(slug: string) {
     return this.run('Post not found', () => this.postService.getPostBySlug(slug));
   }
 
-  /** Get a post by id including drafts - what the editor loads. Requires a session. */
-  @Authenticated()
+  /** Get a post by id including drafts - what the editor loads. Requires `post:read`. */
+  @Authenticated({ permissions: [PERMISSIONS.POST_READ] })
   public getPostById(id: string) {
     return this.run('Post not found', () => this.postService.getPostById(id));
   }
 
-  /** Get all posts including drafts - the admin list. Requires a session. */
-  @Authenticated()
+  /** Get all posts including drafts - the admin list. Requires `post:read`. */
+  @Authenticated({ permissions: [PERMISSIONS.POST_READ] })
   public getAllPosts(options?: { includeContent?: boolean }) {
     return this.run('Failed to fetch posts', () => this.postService.getAllPosts(options));
   }
 
-  /** Unpublished posts only - the admin drafts list. Requires a session. */
-  @Authenticated()
+  /** Unpublished posts only - the admin drafts list. Requires `post:read`. */
+  @Authenticated({ permissions: [PERMISSIONS.POST_READ] })
   public getDraftPosts() {
     return this.run('Failed to fetch drafts', () => this.postService.getDraftPosts());
   }

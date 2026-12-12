@@ -192,6 +192,16 @@ export class PostRepository extends BaseRepository {
     });
   }
 
+  /** A post's `published` flag, or null when there is no such post. */
+  public async findPublishedState(id: string): Promise<boolean | null> {
+    const post = await this.tx.post.findUnique({
+      where: { id },
+      select: { published: true },
+    });
+
+    return post?.published ?? null;
+  }
+
   /**
    * Check if slug exists
    */

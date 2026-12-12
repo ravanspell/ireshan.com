@@ -7,19 +7,20 @@
 # App:  http://localhost:3000  (hot reload)
 # Auth: http://localhost:8000/auth/v1  (GoTrue via Nginx)
 # DB:   localhost:5432
-# Login: test@example.com / password123  (seeded on start; local stack only)
+# Login: test@example.com / password123
 
 services:
   app:
     image: node:22-alpine
     working_dir: /app
     # Install deps into the named volume (keeps host OS differences and native
-    # modules isolated), apply migrations, seed the local test user, then start
-    # dev server.
+    # modules isolated), apply migrations and reference data, apply the local
+    # fixtures (the admin test login), then start dev server. See "Database
+    # changes" in README.md.
     command: >
       sh -c "npm install &&
-             npx prisma migrate deploy &&
-             node docker/app/seed-test-user.mjs &&
+             npm run db:deploy &&
+             npm run db:fixtures &&
              npm run dev -- --hostname 0.0.0.0"
     ports:
       - "3000:3000"
@@ -34,9 +35,6 @@ services:
       # components use the internal service name. The browser still uses localhost:8000
       # from the NEXT_PUBLIC_SUPABASE_URL value in .env.docker.
       SUPABASE_URL: http://api-gw:8000
-      # Local-only admin login, created by docker/app/seed-test-user.mjs.
-      TEST_USER_EMAIL: test@example.com
-      TEST_USER_PASSWORD: password123
     depends_on:
       db:
         condition: service_healthy

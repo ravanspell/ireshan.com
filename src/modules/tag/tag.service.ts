@@ -1,4 +1,3 @@
-import { Authenticated } from '@lib/auth/authenticated';
 import { BaseService, Transactional, IsolationLevel } from '@lib/core/base.service';
 import { TagRepository } from './tag.repository';
 import type { CreateTagDto, UpdateTagDto } from './tag.dto';
@@ -55,10 +54,7 @@ export class TagService extends BaseService {
   /**
    * Resolve tag names to tags, creating the ones that don't exist yet - what
    * the post module calls when an author saves a post with free-text tags.
-   * Creates rows, so it requires a session; a decorated caller's session is
-   * reused rather than looked up again.
    */
-  @Authenticated()
   public async findOrCreateByNames(names: string[]) {
     if (names.length === 0) return [];
 
