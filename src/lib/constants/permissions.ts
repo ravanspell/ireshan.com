@@ -1,10 +1,6 @@
 /**
  * Every permission an endpoint can require: the source of truth for permission
  * keys. Require them with `@Authenticated({ permissions: [...] })`.
- *
- * Which role holds which permission lives in the database, not here.
- * `npm run db:seed` syncs these keys into the `permissions` table, so run it
- * after adding one.
  */
 export const PERMISSIONS = {
   /** Read any post, drafts included. Published posts are public. */

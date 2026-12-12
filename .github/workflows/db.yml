@@ -1,0 +1,67 @@
+name: Database
+
+# Checks every change to migrations and reference data against a fresh
+# database before it can reach production. See "Database changes" in README.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Migrations and reference data
+    runs-on: ubuntu-latest
+    env:
+      # The `db` service from docker-compose.yml, published on localhost.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The append-only check compares against the base branch.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint database files
+        run: npm run db:lint
+
+      - name: Migrations already on the base branch are unchanged
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=MDR "origin/$BASE_REF...HEAD" -- prisma/migrations)
+          if [ -n "$changed" ]; then
+            echo "These migrations are on $BASE_REF and were edited, renamed or deleted."
+            echo "Applied migrations are final: add a new migration instead."
+            echo "$changed"
+            exit 1
+          fi
+
+      # Same image, settings and init scripts (Supabase roles, storage stub) as
+      # local development.
+      - name: Start the database
+        run: docker compose up --detach --wait db
+
+      - name: Apply migrations and reference data to an empty database
+        run: npm run db:deploy
+
+      - name: Reference data applies again without errors
+        run: npm run db:reference
+
+      - name: Prisma schema matches the migrations
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
+
+      - name: Database logs
+        if: failure()
+        run: docker compose logs db

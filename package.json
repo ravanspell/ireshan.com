@@ -11,6 +11,11 @@
     "build-storybook": "storybook build",
     "format": "prettier --write",
     "new:module": "node scripts/new-module.mjs",
+    "db:deploy": "prisma migrate deploy && npm run db:reference",
+    "db:reference": "sh scripts/db/apply-sql.sh prisma/reference",
+    "db:fixtures": "sh scripts/db/apply-sql.sh --local-only prisma/fixtures/local",
+    "db:lint": "sh scripts/db/lint.sh",
+    "db:status": "prisma migrate status",
     "prepare": "husky",
     "postinstall": "prisma generate"
   },

@@ -58,6 +58,9 @@ src/
 ├── generated/prisma/            # Prisma client, created by `prisma generate` (not committed)
 └── proxy.ts                     # refreshes the session, sends anonymous visitors to /login
 prisma/                          # schema files (schema, roles, permissions) and migrations
+prisma/reference/                # data every environment needs, applied on each deploy
+prisma/fixtures/local/           # data for the local Docker stack only
+scripts/db/                      # SQL applier, database lint, Vercel build command
 scripts/new-module.mjs           # module generator (`npm run new:module`)
 ```
 
@@ -158,11 +161,32 @@ When the rule depends on the input or stored data, check inside the controller m
 if (published !== current) assertPermissions(PERMISSIONS.POST_PUBLISH); // FORBIDDEN result
 ```
 
+#### Managing roles and permissions
+
+- **Reference data** (see [Database changes](#database-changes)): `prisma/reference/10_permissions.sql` holds the permission catalog and `20_roles.sql` the built-in roles. Every deploy applies them: `admin` always holds every permission, and `editor` is created with its starting grants if it doesn't exist yet.
+- **Adding a permission**: add it to `PERMISSIONS` and as a row in `prisma/reference/10_permissions.sql`, require it with `@Authenticated({ permissions: [...] })`, and run `npm run db:reference`. `admin` gets it automatically. To give it to a role that already exists, such as `editor`, write a migration that inserts into `role_permissions`.
+- **Renaming or removing a permission**: write a migration that runs `UPDATE` or `DELETE` on `permissions`, and make the matching change in `PERMISSIONS` and `10_permissions.sql`. A rename through `UPDATE` keeps every grant of it.
+- **Changes for one user** (their roles, custom roles, direct grants): until the admin UI exists, SQL on `user_roles`, `roles`, `role_permissions` and `user_permissions`, run with `npx prisma db execute --stdin` against that database.
+
+Without a role or grant, a signed-in user can reach no admin data. The local Docker stack comes with an admin login, `test@example.com` / `password123` (`prisma/fixtures/local/10_test_user.sql`). Any other environment gets its first admin by hand, once, after they have signed up. With `DIRECT_URL` pointing at that database:
+
+```bash
+npx prisma db execute --stdin <<'SQL'
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id::text, r.id
+FROM auth.users u
+JOIN roles r ON r.name = 'admin'
+WHERE lower(u.email) = lower('you@example.com')
+ON CONFLICT DO NOTHING;
+SQL
+```
+
 ### Adding a feature
 
 1. Run `npm run new:module -- <domain>` to create `src/modules/<domain>/` and its Server Action (see [Generating a module](#generating-a-module)).
 2. Add the page under `app/`. Pages under `admin/` need a signed-in user. A new public route must also be added to `PUBLIC_ROUTE_ACCESS` in `src/lib/routes.ts`.
 3. Add its components to the matching folder in `components/`, and a template in `components/templates/` for the page layout.
+4. Put its schema and data changes where [Database changes](#database-changes) says.
 
 ### Generating a module
 
@@ -206,6 +230,62 @@ The script prints these next steps for a module with a repository:
 3. Replace the placeholder `name` field in `invoice-item.dto.ts` with the real fields.
 4. Call `createInvoiceItemAction` from a page or form.
 
+## Database changes
+
+Schema and data reach every environment through three folders. Each kind of change has one home.
+
+| Folder                   | Holds                                                                                  | Applied                             | Command                         |
+| ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------- |
+| `prisma/migrations/`     | Schema changes, and data changes tied to a point in schema history                     | Once per database, in order         | `npx prisma migrate deploy`     |
+| `prisma/reference/`      | Data every environment needs and the code owns: catalogs, built-in roles, plans, flags | On every deploy, as one transaction | `npm run db:reference`          |
+| `prisma/fixtures/<env>/` | Data for one environment only, such as local test users                                | Only in that environment            | `npm run db:fixtures` (`local`) |
+
+`npm run db:deploy` runs `prisma migrate deploy`, then `npm run db:reference`. Every environment uses it: Vercel production builds, the Docker stack, and manual runs. `npm run db:status` shows the migrations a database is missing.
+
+### Where a change goes
+
+| I need to…                                                  | Do this                                                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Add or change a table or column                             | Edit the schema, then `npx prisma migrate dev --name <name>`                                        |
+| Change existing data once: backfill, rename, move or delete | `npx prisma migrate dev --create-only --name <name>`, then write the SQL in the new `migration.sql` |
+| Ship data that every environment needs                      | Add or edit `prisma/reference/NN_<domain>.sql`                                                      |
+| Add data for local development                              | Add `prisma/fixtures/local/NN_<name>.sql`                                                           |
+| Drop or rename something the live code uses                 | Spread it over deploys: add the new shape, backfill, switch the code, then remove the old shape     |
+
+### Rules
+
+**Migrations**
+
+- Never edit, rename or delete a migration once it is merged. The Database workflow fails a pull request that does. Fix forward with a new migration.
+- Every migration must work with the code that is live now. Production applies it before the new code goes live, and Vercel can roll the code back without touching the database.
+- Data SQL in a migration may only touch tables that exist wherever migrations run, including the empty shadow database `migrate dev` replays them in. That rules out user data such as `auth.users`.
+- Every new table gets `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, so Supabase's REST API can't reach it.
+- Keep large backfills (many rows, long locks) out of migrations, because a deploy waits for them. Run them as batched jobs instead.
+
+**Reference data**
+
+- One domain per file, named `NN_<domain>.sql`. Files run in name order, so a file can rely on lower-numbered ones: `20_roles.sql` grants permissions that `10_permissions.sql` creates.
+- Every file must be safe to run any number of times. Use `INSERT ... ON CONFLICT`.
+- Choose one of two patterns for each set of rows, and say which in a comment:
+  - **Enforced** (`ON CONFLICT ... DO UPDATE`): the file owns the values, and each deploy overwrites changes made at runtime.
+  - **Default** (`ON CONFLICT DO NOTHING`): the row is created once, and changes made at runtime survive. Insert child rows only when the parent was just created, as `editor` does in `20_roles.sql`.
+- Insert and update only. Deleting or renaming a row that other data may point at is a migration.
+- No `BEGIN`, `COMMIT` or `ROLLBACK`. `scripts/db/apply-sql.sh` runs the whole folder as one transaction, so a failing statement applies nothing.
+- Reference data isn't part of the migrations, so squashing old migrations into a new baseline later loses none of it.
+
+**Fixtures**
+
+- Never run a fixtures folder against a database outside its environment. `npm run db:fixtures` refuses any database whose host isn't local (`db` or `localhost`), because the local fixtures hold an admin login with a known password.
+- Fixtures may write Supabase Auth's tables (`auth.users`, `auth.identities`) to create logins. They follow the GoTrue version pinned in `docker-compose.yml`, so check them when upgrading it.
+
+### Checks
+
+`npm run db:lint` checks file names and transaction statements, without a database. On every pull request, the Database workflow (`.github/workflows/db.yml`) also:
+
+1. fails if a migration that is already on the base branch was changed;
+2. starts the Docker stack's database, runs `npm run db:deploy` on it, then runs `npm run db:reference` again to prove it can repeat;
+3. fails if the Prisma schema has a change that no migration makes.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
@@ -217,6 +297,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`vercel.json` sets the build command to `scripts/db/vercel-build.sh`. On production deployments it runs `npm run db:deploy`, then builds. Preview deployments only build, so a pull request never changes the production database.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In the Vercel project's Production environment, besides the variables in `.env.example`:
+
+- Set `DIRECT_URL` to the Supabase **session pooler** URL (port 5432). Migrations can't run through the transaction pooler in `DATABASE_URL`, and Vercel builds can't reach Supabase's IPv6-only direct host. The build stops if it is missing.
+- Keep "Automatically expose System Environment Variables" on (the default), so the build can read `VERCEL_ENV`.
+
+When a database gets RBAC for the first time, assign its first admin before the code goes live, so you aren't locked out: with `DIRECT_URL` pointing at that database, run `npm run db:deploy`, then the first-admin SQL in [Managing roles and permissions](#managing-roles-and-permissions).
