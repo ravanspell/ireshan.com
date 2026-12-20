@@ -7,16 +7,19 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/atoms/pagination';
-import { pageWindow } from './paging';
+import { pageCount, pageRange, pageWindow } from './paging';
 import { cn } from '@/lib/utils';
 
 export interface PaginationProps {
+  /** Matching items across all pages. */
+  total: number;
   /** Current page, counting from 1. */
   page: number;
-  /** Number of pages. Renders nothing when there is only one. */
-  pageCount: number;
+  pageSize: number;
   /** URL of a given page, keeping the rest of the query (search, filters). */
   hrefForPage: (page: number) => string;
+  /** Plural noun for the count, e.g. "users". */
+  noun?: string;
   /** Pages shown on each side of the current one before an ellipsis. */
   siblings?: number;
   className?: string;
@@ -27,49 +30,70 @@ export interface PaginationProps {
 const DISABLED_LINK = 'pointer-events-none opacity-50';
 
 /**
- * Previous, page numbers and Next, e.g. < 1 2 3 ... 10 > The first and last
- * pages always show. Links, not buttons, so each page has its own URL and the
- * server renders it.
+ * "Showing 26–50 of 120 users" with Previous, page numbers and Next, e.g.
+ * < 1 2 3 ... 10 >. The first and last pages always show; the links hide when
+ * everything fits on one page. Links, not buttons, so each page has its own
+ * URL and the server renders it.
  */
 const Pagination = (props: PaginationProps) => {
-  const { page, pageCount, hrefForPage, siblings = 1, className, testId } = props;
-  if (pageCount <= 1) return null;
-
+  const {
+    total,
+    page,
+    pageSize,
+    hrefForPage,
+    noun = 'results',
+    siblings = 1,
+    className,
+    testId,
+  } = props;
+  const pages = pageCount(total, pageSize);
+  const { from, to } = pageRange({ total, page, pageSize });
   const isFirst = page <= 1;
-  const isLast = page >= pageCount;
+  const isLast = page >= pages;
 
   return (
-    <PaginationRoot className={cn('mx-0 w-auto', className)} data-testid={testId}>
-      <PaginationContent>
-        <PaginationItem>
-          <PaginationPrevious
-            href={isFirst ? undefined : hrefForPage(page - 1)}
-            aria-disabled={isFirst}
-            className={isFirst ? DISABLED_LINK : undefined}
-            rel="prev"
-          />
-        </PaginationItem>
-        {pageWindow(page, pageCount, siblings).map((item, index) => (
-          <PaginationItem key={item === 'gap' ? `gap-${index}` : item}>
-            {item === 'gap' ? (
-              <PaginationEllipsis />
-            ) : (
-              <PaginationLink href={hrefForPage(item)} isActive={item === page}>
-                {item}
-              </PaginationLink>
-            )}
-          </PaginationItem>
-        ))}
-        <PaginationItem>
-          <PaginationNext
-            href={isLast ? undefined : hrefForPage(page + 1)}
-            aria-disabled={isLast}
-            className={isLast ? DISABLED_LINK : undefined}
-            rel="next"
-          />
-        </PaginationItem>
-      </PaginationContent>
-    </PaginationRoot>
+    <div
+      className={cn('flex flex-wrap items-center justify-between gap-3', className)}
+      data-testid={testId}
+    >
+      <p className="text-muted-foreground text-sm" aria-live="polite">
+        {total === 0 ? `No ${noun}` : `Showing ${from}–${to} of ${total} ${noun}`}
+      </p>
+
+      {pages > 1 && (
+        <PaginationRoot className="mx-0 w-auto">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href={isFirst ? undefined : hrefForPage(page - 1)}
+                aria-disabled={isFirst}
+                className={isFirst ? DISABLED_LINK : undefined}
+                rel="prev"
+              />
+            </PaginationItem>
+            {pageWindow(page, pages, siblings).map((item, index) => (
+              <PaginationItem key={item === 'gap' ? `gap-${index}` : item}>
+                {item === 'gap' ? (
+                  <PaginationEllipsis />
+                ) : (
+                  <PaginationLink href={hrefForPage(item)} isActive={item === page}>
+                    {item}
+                  </PaginationLink>
+                )}
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                href={isLast ? undefined : hrefForPage(page + 1)}
+                aria-disabled={isLast}
+                className={isLast ? DISABLED_LINK : undefined}
+                rel="next"
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </PaginationRoot>
+      )}
+    </div>
   );
 };
 

@@ -1,3 +1,5 @@
+import type { RoleOption } from '@modules/role/role.model';
+
 /**
  * User Domain Model
  * The public face of a Supabase Auth user - only what a blog reader may see.
@@ -10,6 +12,26 @@ export interface User {
   name: string | null;
   /** `user_metadata.avatar_url`. Null when unset. */
   avatarUrl: string | null;
+}
+
+/**
+ * A user as the settings Users tab lists them, for people allowed to manage
+ * access. Unlike `User` it carries the email, so it never goes to a public page.
+ */
+export interface UserAccount {
+  id: string;
+  email: string;
+  /** `user_metadata.full_name`. Null when the user has no display name set. */
+  name: string | null;
+  /** `user_metadata.avatar_url`. Null when unset. */
+  avatarUrl: string | null;
+  createdAt: Date;
+  /** Null for a user who has never signed in. */
+  lastSignInAt: Date | null;
+  /** The roles the user holds, with what they grant. */
+  roles: RoleOption[];
+  /** Keys of the permissions granted to the user directly, on top of their roles'. */
+  directPermissions: string[];
 }
 
 /** Shape `UserRepository` selects from `auth.users`. */
