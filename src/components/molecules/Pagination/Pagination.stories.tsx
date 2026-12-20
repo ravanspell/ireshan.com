@@ -45,6 +45,7 @@ export const OnePage: Story = {
   args: { total: 12, page: 1 },
 };
 
+/** Renders nothing: the list's empty state covers it. */
 export const NoResults: Story = {
   args: { total: 0, page: 1 },
 };

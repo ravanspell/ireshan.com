@@ -32,8 +32,8 @@ const DISABLED_LINK = 'pointer-events-none opacity-50';
 /**
  * "Showing 26–50 of 120 users" with Previous, page numbers and Next, e.g.
  * < 1 2 3 ... 10 >. The first and last pages always show; the links hide when
- * everything fits on one page. Links, not buttons, so each page has its own
- * URL and the server renders it.
+ * everything fits on one page, and nothing renders when there are no results.
+ * Links, not buttons, so each page has its own URL and the server renders it.
  */
 const Pagination = (props: PaginationProps) => {
   const {
@@ -46,6 +46,9 @@ const Pagination = (props: PaginationProps) => {
     className,
     testId,
   } = props;
+  // Nothing to count or page through: the list's own empty state says so.
+  if (total === 0) return null;
+
   const pages = pageCount(total, pageSize);
   const { from, to } = pageRange({ total, page, pageSize });
   const isFirst = page <= 1;
@@ -57,7 +60,7 @@ const Pagination = (props: PaginationProps) => {
       data-testid={testId}
     >
       <p className="text-muted-foreground text-sm" aria-live="polite">
-        {total === 0 ? `No ${noun}` : `Showing ${from}–${to} of ${total} ${noun}`}
+        Showing {from}-{to} of {total} {noun}
       </p>
 
       {pages > 1 && (
