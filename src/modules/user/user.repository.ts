@@ -53,7 +53,7 @@ export class UserRepository extends BaseRepository {
         created_at,
         last_sign_in_at
       FROM auth.users
-      WHERE ${accountFilter(search)}
+      WHERE ${this.accountFilter(search)}
       ORDER BY created_at DESC, id
       OFFSET ${offset}
       LIMIT ${limit}
@@ -65,24 +65,24 @@ export class UserRepository extends BaseRepository {
   /** How many accounts `findAccounts` matches across all pages. */
   public async countAccounts(search: string): Promise<number> {
     const rows = await this.tx.$queryRaw<{ count: bigint }[]>`
-      SELECT count(*) AS count FROM auth.users WHERE ${accountFilter(search)}
+      SELECT count(*) AS count FROM auth.users WHERE ${this.accountFilter(search)}
     `;
 
     return Number(rows[0]?.count ?? 0);
   }
-}
 
-/**
- * Real, current accounts - not deleted or anonymous ones - whose email or name
- * contains `search`. `%` and `_` in the search match themselves, not any text.
- */
-function accountFilter(search: string): Prisma.Sql {
-  const current = Prisma.sql`deleted_at IS NULL AND is_anonymous IS NOT TRUE`;
-  if (!search) return current;
+  /**
+   * Real, current accounts - not deleted or anonymous ones - whose email or name
+   * contains `search`. `%` and `_` in the search match themselves, not any text.
+   */
+  private accountFilter(search: string): Prisma.Sql {
+    const current = Prisma.sql`deleted_at IS NULL AND is_anonymous IS NOT TRUE`;
+    if (!search) return current;
 
-  const pattern = `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-  return Prisma.sql`${current} AND (
-    email ILIKE ${pattern} ESCAPE '\\'
-    OR coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name') ILIKE ${pattern} ESCAPE '\\'
-  )`;
+    const pattern = `%${this.escapeLike(search)}%`;
+    return Prisma.sql`${current} AND (
+      email ILIKE ${pattern} ESCAPE '\\'
+      OR coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name') ILIKE ${pattern} ESCAPE '\\'
+    )`;
+  }
 }
