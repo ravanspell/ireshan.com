@@ -28,9 +28,7 @@ export const IMAGE_CONTENT_TYPES = Object.keys(MEDIA_TYPES).filter((type) =>
   type.startsWith('image/'),
 ) as MediaContentType[];
 
-export type MediaCheck =
-  | { ok: true; ext: string }
-  | { ok: false; error: string };
+export type MediaCheck = { ok: true; ext: string } | { ok: false; error: string };
 
 function formatBytes(bytes: number): string {
   return bytes >= MB ? `${Math.round(bytes / MB)} MB` : `${Math.round(bytes / 1024)} KB`;

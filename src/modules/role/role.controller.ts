@@ -12,6 +12,14 @@ export class RoleController extends BaseController {
     super();
   }
 
+  // ---------- Reads ----------
+
+  /** Every role, for the Settings › Roles tab. */
+  @Authenticated({ permissions: [PERMISSIONS.ROLE_READ] })
+  public listRoles() {
+    return this.run('Failed to load roles', () => this.roleService.listRoles());
+  }
+
   // ---------- Writes ----------
 
   /**

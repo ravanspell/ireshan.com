@@ -2,7 +2,7 @@ import { BaseService, IsolationLevel, Transactional } from '@lib/core/base.servi
 import type { PermissionService } from '@modules/permission/permission.service';
 import { RoleRepository } from './role.repository';
 import type { CreateRoleData } from './role.dto';
-import type { RoleGrant, RoleSummary } from './role.model';
+import type { RoleGrant, RoleList, RoleSummary } from './role.model';
 
 /** Roles, the permissions they grant, and the roles users hold. */
 export class RoleService extends BaseService {
@@ -16,6 +16,15 @@ export class RoleService extends BaseService {
   /** The user's roles with their permission keys. */
   public async getUserRoles(userId: string): Promise<RoleGrant[]> {
     return this.roleRepository.findByUserId(userId);
+  }
+
+  /** Every role with its permissions and holders, and the size of the permission catalog. */
+  public async listRoles(): Promise<RoleList> {
+    const [roles, permissionCount] = await Promise.all([
+      this.roleRepository.findAllSummaries(),
+      this.permissionService.countPermissions(),
+    ]);
+    return { roles, permissionCount };
   }
 
   /**

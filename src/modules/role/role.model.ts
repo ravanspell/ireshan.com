@@ -1,4 +1,5 @@
 import type { RoleGrant } from '@lib/auth/access-policy';
+import { isBuiltInRole, isLockedRole } from '@lib/constants/roles';
 
 export type { RoleGrant };
 
@@ -40,6 +41,34 @@ export type RoleOption = Pick<
   RoleSummary,
   'id' | 'name' | 'description' | 'permissions' | 'builtIn'
 >;
+
+/** A `roles` row as `RoleRepository` selects it for a `RoleSummary`. */
+export interface RoleSummaryRow {
+  id: string;
+  name: string;
+  description: string | null;
+  permissions: { permission: { key: string } }[];
+  _count: { users: number };
+}
+
+/** The roles tab's list, with the size of the permission catalog for "N of M" counts. */
+export interface RoleList {
+  roles: RoleSummary[];
+  /** Permissions that exist, all roles together. */
+  permissionCount: number;
+}
+
+export function toRoleSummary(row: RoleSummaryRow): RoleSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    permissions: row.permissions.map((grant) => grant.permission.key).sort(),
+    userCount: row._count.users,
+    builtIn: isBuiltInRole(row.name),
+    locked: isLockedRole(row.name),
+  };
+}
 
 export function toRoleGrant(row: UserRoleRow): RoleGrant {
   return {

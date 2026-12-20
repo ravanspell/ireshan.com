@@ -11,6 +11,11 @@ export class PermissionService extends BaseService {
     return this.permissionRepository.findKeysByUserId(userId);
   }
 
+  /** How many permissions exist. */
+  public async countPermissions(): Promise<number> {
+    return this.permissionRepository.count();
+  }
+
   /**
    * Ids of the permissions with the given keys, for granting them.
    *

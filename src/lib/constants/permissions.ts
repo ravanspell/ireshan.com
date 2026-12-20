@@ -21,6 +21,8 @@ export const PERMISSIONS = {
   MEDIA_UPLOAD: 'media:upload',
   /** Use the AI writing assistant. */
   AI_GENERATE: 'ai:generate',
+  /** See roles and the permissions they grant. */
+  ROLE_READ: 'role:read',
   /** Create custom roles and choose their permissions, granting only permissions they hold themselves. */
   ROLE_WRITE: 'role:write',
 } as const;

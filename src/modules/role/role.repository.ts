@@ -1,5 +1,14 @@
 import { BaseRepository } from '@lib/core/base.repository';
-import { toRoleGrant, type RoleGrant, type RoleSummary } from './role.model';
+import { toRoleGrant, toRoleSummary, type RoleGrant, type RoleSummary } from './role.model';
+
+/** What a `RoleSummary` needs from `roles`, in one query. */
+const SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  permissions: { select: { permission: { select: { key: true } } } },
+  _count: { select: { users: true } },
+} as const;
 
 /** `roles`, `role_permissions` and `user_roles`. */
 export class RoleRepository extends BaseRepository {
@@ -33,6 +42,13 @@ export class RoleRepository extends BaseRepository {
     return role !== null;
   }
 
+  /** Every role, built-in ones first, then by name. */
+  public async findAllSummaries(): Promise<RoleSummary[]> {
+    const rows = await this.tx.role.findMany({ select: SUMMARY_SELECT, orderBy: { name: 'asc' } });
+    const roles = rows.map(toRoleSummary);
+    return [...roles.filter((role) => role.builtIn), ...roles.filter((role) => !role.builtIn)];
+  }
+
   /** Creates a role granting the given permissions. A new role is custom and held by no one. */
   public async create(data: {
     name: string;
@@ -47,22 +63,9 @@ export class RoleRepository extends BaseRepository {
           create: data.permissionIds.map((permissionId) => ({ permissionId })),
         },
       },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        permissions: { select: { permission: { select: { key: true } } } },
-      },
+      select: SUMMARY_SELECT,
     });
 
-    return {
-      id: role.id,
-      name: role.name,
-      description: role.description,
-      permissions: role.permissions.map((grant) => grant.permission.key).sort(),
-      userCount: 0,
-      builtIn: false,
-      locked: false,
-    };
+    return toRoleSummary(role);
   }
 }
