@@ -42,6 +42,30 @@ export interface UserRow {
   avatar_url: string | null;
 }
 
+/** Shape `UserRepository` selects from `auth.users` for the Users tab. */
+export interface UserAccountRow {
+  id: string;
+  email: string;
+  name: string | null;
+  avatar_url: string | null;
+  created_at: Date;
+  last_sign_in_at: Date | null;
+}
+
+/** A `UserAccount` without its access, which the role and permission modules add. */
+export type UserAccountProfile = Omit<UserAccount, 'roles' | 'directPermissions'>;
+
+export function toUserAccountProfile(row: UserAccountRow): UserAccountProfile {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    avatarUrl: row.avatar_url,
+    createdAt: row.created_at,
+    lastSignInAt: row.last_sign_in_at,
+  };
+}
+
 export function toUser(row: UserRow): User {
   return {
     id: row.id,

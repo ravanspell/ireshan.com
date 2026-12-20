@@ -13,6 +13,18 @@ export class PermissionService extends BaseService {
     return this.permissionRepository.findKeysByUserId(userId);
   }
 
+  /** Each user's direct grants, by user id. Users without any are left out. */
+  public async getDirectPermissionsByUser(
+    userIds: readonly string[],
+  ): Promise<Map<string, PermissionInfo[]>> {
+    const rows = await this.permissionRepository.findDirectByUserIds(userIds);
+    const byUser = new Map<string, PermissionInfo[]>();
+    for (const { userId, permission } of rows) {
+      byUser.set(userId, [...(byUser.get(userId) ?? []), permission]);
+    }
+    return byUser;
+  }
+
   public async searchPermissions(query: string): Promise<PermissionInfo[]> {
     if (!query) return [];
     return this.permissionRepository.search(query, SEARCH_RESULT_LIMIT);

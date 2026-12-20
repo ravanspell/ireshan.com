@@ -3,7 +3,7 @@ import { isBuiltInRole } from '@lib/constants/roles';
 import type { PermissionService } from '@modules/permission/permission.service';
 import { RoleRepository } from './role.repository';
 import type { CreateRoleData } from './role.dto';
-import type { RoleGrant, RoleList, RoleSummary } from './role.model';
+import type { RoleGrant, RoleList, RoleOption, RoleSummary } from './role.model';
 
 /** Roles, the permissions they grant, and the roles users hold. */
 export class RoleService extends BaseService {
@@ -17,6 +17,16 @@ export class RoleService extends BaseService {
   /** The user's roles with their permission keys. */
   public async getUserRoles(userId: string): Promise<RoleGrant[]> {
     return this.roleRepository.findByUserId(userId);
+  }
+
+  /** Each user's roles, by user id. Users without any are left out. */
+  public async getRolesByUser(userIds: readonly string[]): Promise<Map<string, RoleOption[]>> {
+    const rows = await this.roleRepository.findOptionsByUserIds(userIds);
+    const byUser = new Map<string, RoleOption[]>();
+    for (const { userId, role } of rows) {
+      byUser.set(userId, [...(byUser.get(userId) ?? []), role]);
+    }
+    return byUser;
   }
 
   /** Every role with its permissions and holders, and the size of the permission catalog. */

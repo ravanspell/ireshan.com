@@ -1,14 +1,23 @@
 import { BaseRepository } from '@lib/core/base.repository';
-import { toRoleGrant, toRoleSummary, type RoleGrant, type RoleSummary } from './role.model';
+import {
+  toRoleGrant,
+  toRoleOption,
+  toRoleSummary,
+  type RoleGrant,
+  type RoleOption,
+  type RoleSummary,
+} from './role.model';
 
-/** What a `RoleSummary` needs from `roles`, in one query. */
-const SUMMARY_SELECT = {
+/** What a `RoleOption` needs from `roles`. */
+const OPTION_SELECT = {
   id: true,
   name: true,
   description: true,
   permissions: { select: { permission: { select: { key: true, description: true } } } },
-  _count: { select: { users: true } },
 } as const;
+
+/** What a `RoleSummary` needs from `roles`, in one query. */
+const SUMMARY_SELECT = { ...OPTION_SELECT, _count: { select: { users: true } } } as const;
 
 /** `roles`, `role_permissions` and `user_roles`. */
 export class RoleRepository extends BaseRepository {
@@ -35,6 +44,20 @@ export class RoleRepository extends BaseRepository {
     });
 
     return rows.map(toRoleGrant);
+  }
+
+  /** The roles any of the users hold, with who holds each. */
+  public async findOptionsByUserIds(
+    userIds: readonly string[],
+  ): Promise<{ userId: string; role: RoleOption }[]> {
+    if (userIds.length === 0) return [];
+
+    const rows = await this.tx.userRole.findMany({
+      where: { userId: { in: [...userIds] } },
+      select: { userId: true, role: { select: OPTION_SELECT } },
+      orderBy: { role: { name: 'asc' } },
+    });
+    return rows.map(({ userId, role }) => ({ userId, role: toRoleOption(role) }));
   }
 
   public async nameExists(name: string): Promise<boolean> {

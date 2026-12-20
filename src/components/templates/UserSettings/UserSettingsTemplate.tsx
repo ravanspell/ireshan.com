@@ -10,7 +10,7 @@ import UserAccessSheet from '@organisms/UserAccessSheet/UserAccessSheet';
 import UserTable from '@organisms/UserTable/UserTable';
 import { ROUTES } from '@lib/constants/routes';
 import type { ActionResult } from '@/lib/form-errors';
-import type { Page } from '@molecules/Pagination/paging';
+import type { Page } from '@lib/pagination';
 import type { SearchAction } from '@/lib/search';
 import type { PermissionInfo } from '@modules/permission/permission.model';
 import type { RoleOption } from '@modules/role/role.model';

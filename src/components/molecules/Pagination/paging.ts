@@ -1,11 +1,4 @@
-/** One page of a longer list. `page` counts from 1. */
-export interface Page<T> {
-  items: T[];
-  /** Matching items across all pages. */
-  total: number;
-  page: number;
-  pageSize: number;
-}
+import type { Page } from '@lib/pagination';
 
 /** Pages needed to show `total` items, never less than 1 so an empty list still has a page. */
 export function pageCount(total: number, pageSize: number): number {

@@ -1,10 +1,7 @@
 /**
  * Sample data for the settings pages' stories.
- *
- * TODO(settings-backend): `app/admin/settings/{users,roles}` render this too
- * until their controllers exist. Afterwards only stories should import it.
  */
-import type { Page } from '@molecules/Pagination/paging';
+import type { Page } from '@lib/pagination';
 import { SEARCH_RESULT_LIMIT, searchQuerySchema } from '@/lib/search';
 import type { PermissionInfo } from '@modules/permission/permission.model';
 import type { RoleOption, RoleSummary } from '@modules/role/role.model';

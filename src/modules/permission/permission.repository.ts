@@ -15,6 +15,19 @@ export class PermissionRepository extends BaseRepository {
     return rows.map((row) => row.permission.key);
   }
 
+  /** Permissions granted directly to any of the users, with who holds each. */
+  public async findDirectByUserIds(
+    userIds: readonly string[],
+  ): Promise<{ userId: string; permission: PermissionInfo }[]> {
+    if (userIds.length === 0) return [];
+
+    return this.tx.userPermission.findMany({
+      where: { userId: { in: [...userIds] } },
+      select: { userId: true, permission: { select: INFO_SELECT } },
+      orderBy: { permission: { key: 'asc' } },
+    });
+  }
+
   /**
    * Up to `limit` permissions matching `query`, case ignored. Keys that start
    * with it come first, then keys or descriptions that contain it.

@@ -59,7 +59,10 @@ export interface RoleList {
   permissionCount: number;
 }
 
-export function toRoleSummary(row: RoleSummaryRow): RoleSummary {
+/** A role as `RoleRepository` selects it for a `RoleOption`. */
+export type RoleOptionRow = Omit<RoleSummaryRow, '_count'>;
+
+export function toRoleOption(row: RoleOptionRow): RoleOption {
   return {
     id: row.id,
     name: row.name,
@@ -67,8 +70,14 @@ export function toRoleSummary(row: RoleSummaryRow): RoleSummary {
     permissions: row.permissions
       .map((grant) => grant.permission)
       .sort((a, b) => a.key.localeCompare(b.key)),
-    userCount: row._count.users,
     builtIn: isBuiltInRole(row.name),
+  };
+}
+
+export function toRoleSummary(row: RoleSummaryRow): RoleSummary {
+  return {
+    ...toRoleOption(row),
+    userCount: row._count.users,
     locked: isLockedRole(row.name),
   };
 }
