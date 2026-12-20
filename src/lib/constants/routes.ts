@@ -13,6 +13,17 @@ export const ROUTES = {
     EDITOR: '/admin/editor',
     /** The editor preloaded with an existing post. */
     EDIT_POST: (id: string): string => `${ROUTES.ADMIN.EDITOR}?id=${encodeURIComponent(id)}`,
+
+    SETTINGS: {
+      /** Redirects to the first tab, `ACCOUNT`. */
+      INDEX: '/admin/settings',
+      /** The signed-in user's own profile and password. */
+      ACCOUNT: '/admin/settings/account',
+      /** Every user, and the roles and permissions they hold. */
+      USERS: '/admin/settings/users',
+      /** Roles and the permissions they grant. */
+      ROLES: '/admin/settings/roles',
+    },
   },
 
   BLOG: {

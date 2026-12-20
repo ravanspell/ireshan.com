@@ -22,6 +22,7 @@ import { ROUTES } from '@/lib/constants/routes';
 export default function AdminSiteHeader() {
   const pathname = usePathname();
   const current = ADMIN_NAV.find((item) => isNavItemActive(item, pathname));
+  const currentChild = current?.children?.find((item) => isNavItemActive(item, pathname));
   const isDashboard = pathname === ROUTES.ADMIN.DASHBOARD;
 
   return (
@@ -43,9 +44,23 @@ export default function AdminSiteHeader() {
             {current && !isDashboard && (
               <>
                 <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>{current.title}</BreadcrumbPage>
-                </BreadcrumbItem>
+                {currentChild ? (
+                  <>
+                    <BreadcrumbItem className="hidden md:block">
+                      <BreadcrumbLink asChild>
+                        <Link href={current.href}>{current.title}</Link>
+                      </BreadcrumbLink>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator className="hidden md:block" />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage>{currentChild.title}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                ) : (
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{current.title}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                )}
               </>
             )}
           </BreadcrumbList>
