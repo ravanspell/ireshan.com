@@ -1,5 +1,6 @@
 import type { RoleGrant } from '@lib/auth/access-policy';
 import { isBuiltInRole, isLockedRole } from '@lib/constants/roles';
+import type { PermissionInfo } from '@modules/permission/permission.model';
 
 export type { RoleGrant };
 
@@ -17,8 +18,8 @@ export interface RoleSummary {
   /** e.g. `admin`. Unique, lowercase. */
   name: string;
   description: string | null;
-  /** Keys of the permissions the role grants. */
-  permissions: string[];
+  /** The permissions the role grants, by key. Described, so pages can show what each one allows. */
+  permissions: PermissionInfo[];
   /** How many users hold the role. */
   userCount: number;
   /**
@@ -47,7 +48,7 @@ export interface RoleSummaryRow {
   id: string;
   name: string;
   description: string | null;
-  permissions: { permission: { key: string } }[];
+  permissions: { permission: PermissionInfo }[];
   _count: { users: number };
 }
 
@@ -63,7 +64,9 @@ export function toRoleSummary(row: RoleSummaryRow): RoleSummary {
     id: row.id,
     name: row.name,
     description: row.description,
-    permissions: row.permissions.map((grant) => grant.permission.key).sort(),
+    permissions: row.permissions
+      .map((grant) => grant.permission)
+      .sort((a, b) => a.key.localeCompare(b.key)),
     userCount: row._count.users,
     builtIn: isBuiltInRole(row.name),
     locked: isLockedRole(row.name),

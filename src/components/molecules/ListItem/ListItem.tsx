@@ -14,6 +14,8 @@ export interface ListItemProps extends Omit<ComponentProps<typeof Item>, 'title'
   title: ReactNode;
   /** Secondary line under the title. Clamped to two lines. */
   description?: ReactNode;
+  /** An identifier under the title, in small monospace, e.g. a permission key. */
+  code?: ReactNode;
   /** Short tag after the title, e.g. "Built-in" or "From editor". */
   badge?: ReactNode;
   /** Leading icon or avatar. */
@@ -28,7 +30,7 @@ export interface ListItemProps extends Omit<ComponentProps<typeof Item>, 'title'
 }
 
 /**
- * One row of a list: title, optional badge and description, with a leading
+ * One row of a list: title, optional badge, code and description, with a leading
  * icon and trailing actions. Built on the shadcn `Item` atom; every other
  * prop (role, aria-*, onClick, size, variant) goes to it, so the row can be a
  * plain list item, a listbox option or a link (`asChild`).
@@ -43,6 +45,7 @@ const ListItem = (props: ListItemProps) => {
   const {
     title,
     description,
+    code,
     badge,
     media,
     actions,
@@ -79,6 +82,7 @@ const ListItem = (props: ListItemProps) => {
             </Badge>
           )}
         </ItemTitle>
+        {code && <code className="text-muted-foreground font-mono text-[11px]">{code}</code>}
         {description && <ItemDescription className="text-xs">{description}</ItemDescription>}
       </ItemContent>
       {actions && <ItemActions className="shrink-0">{actions}</ItemActions>}

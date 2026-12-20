@@ -6,7 +6,7 @@ const SUMMARY_SELECT = {
   id: true,
   name: true,
   description: true,
-  permissions: { select: { permission: { select: { key: true } } } },
+  permissions: { select: { permission: { select: { key: true, description: true } } } },
   _count: { select: { users: true } },
 } as const;
 

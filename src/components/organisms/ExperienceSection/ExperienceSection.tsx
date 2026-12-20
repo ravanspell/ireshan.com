@@ -11,11 +11,7 @@ type ExperienceSectionProps = {
 
 const ExperienceSection = ({ mainContentRef }: ExperienceSectionProps) => {
   return (
-    <Section
-      headerText="Experience"
-      mainContentRef={mainContentRef}
-      id="experience"
-    >
+    <Section headerText="Experience" mainContentRef={mainContentRef} id="experience">
       <div className="flex flex-col gap-5">
         <ExperienceCard
           id="accenture"

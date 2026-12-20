@@ -1,4 +1,7 @@
 import { BaseRepository } from '@lib/core/base.repository';
+import type { PermissionInfo } from './permission.model';
+
+const INFO_SELECT = { key: true, description: true } as const;
 
 /** `permissions` and `user_permissions` (direct grants). */
 export class PermissionRepository extends BaseRepository {
@@ -10,6 +13,34 @@ export class PermissionRepository extends BaseRepository {
     });
 
     return rows.map((row) => row.permission.key);
+  }
+
+  /**
+   * Up to `limit` permissions matching `query`, case ignored. Keys that start
+   * with it come first, then keys or descriptions that contain it.
+   */
+  public async search(query: string, limit: number): Promise<PermissionInfo[]> {
+    const byPrefix = await this.tx.permission.findMany({
+      where: { key: { startsWith: query, mode: 'insensitive' } },
+      select: INFO_SELECT,
+      orderBy: { key: 'asc' },
+      take: limit,
+    });
+    if (byPrefix.length === limit) return byPrefix;
+
+    const byContent = await this.tx.permission.findMany({
+      where: {
+        key: { notIn: byPrefix.map((permission) => permission.key) },
+        OR: [
+          { key: { contains: query, mode: 'insensitive' } },
+          { description: { contains: query, mode: 'insensitive' } },
+        ],
+      },
+      select: INFO_SELECT,
+      orderBy: { key: 'asc' },
+      take: limit - byPrefix.length,
+    });
+    return [...byPrefix, ...byContent];
   }
 
   /** How many permissions exist. */

@@ -1,18 +1,10 @@
 'use client';
 
-import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Check, Inbox, LoaderCircle, Plus, Search, X, type LucideIcon } from 'lucide-react';
-import { Button } from '@/components/atoms/button';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/atoms/empty';
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, LoaderCircle, Plus, Search } from 'lucide-react';
 import { Input } from '@/components/atoms/input';
-import { ItemGroup, ItemSeparator } from '@/components/atoms/item';
 import ListItem from '@molecules/ListItem/ListItem';
+import { useDebouncedValue } from '@hooks/useDebouncedValue';
 import type { SearchAction } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
@@ -21,14 +13,10 @@ export interface PickerOption {
   value: string;
   label: string;
   description?: string | null;
+  /** An identifier under the label, in monospace, e.g. a permission's key. */
+  code?: string;
   /** Short tag after the label, e.g. "Built-in" or "6 permissions". */
   note?: string;
-}
-
-export interface PickerEmptyState {
-  title: string;
-  description?: string;
-  icon?: LucideIcon;
 }
 
 export interface SearchPickerProps<T extends PickerOption> {
@@ -39,7 +27,7 @@ export interface SearchPickerProps<T extends PickerOption> {
   /** The chosen items. Controlled: the caller owns them. */
   value: T[];
   onChange: (value: T[]) => void;
-  /** Finds items to add. Called as the user types, and once with `''` to suggest some. */
+  /** Finds items to add. Called as the user types, never with an empty query. */
   search: SearchAction<T>;
   /**
    * Why an item can't be picked, e.g. "From editor" for a permission a chosen
@@ -47,25 +35,20 @@ export interface SearchPickerProps<T extends PickerOption> {
    */
   lockedReason?: (item: T) => string | undefined;
   placeholder?: string;
-  /** Hides search and removal, e.g. for a read-only role or while saving. */
+  /** Hides the search, e.g. for a read-only role or while saving. */
   disabled?: boolean;
-  /** Renders labels in monospace, for keys such as `post:write`. */
-  monospace?: boolean;
-  /** Shown when nothing is chosen. */
-  empty?: PickerEmptyState;
   /** Message under the label when the form rejected the selection. */
   error?: string;
   testId?: string;
 }
 
-/** Chosen items shown before "Show all", so a role with hundreds of permissions stays short. */
-const COLLAPSED_COUNT = 8;
 /** Wait after the last keystroke before searching. */
 const DEBOUNCE_MS = 200;
 
 /**
- * Pick items from a list too long to show whole: the chosen ones are listed,
- * and more are found by searching on the server, a page of results at a time.
+ * Pick items from a list too long to show whole, by searching on the server a
+ * page of results at a time. Nothing is fetched until the user types; chosen
+ * items in the results show ticked. Show the chosen items beside it with `SelectionList`.
  * An ARIA combobox: arrows move through the results, Enter adds or removes
  * the highlighted one, Escape closes them.
  */
@@ -80,8 +63,6 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
     lockedReason,
     placeholder = 'Search to add',
     disabled = false,
-    monospace = false,
-    empty = { title: 'None yet' },
     error,
     testId,
   } = props;
@@ -94,32 +75,41 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
-  const [expanded, setExpanded] = useState(false);
   // Only the newest search may update the results; slower, older ones are dropped.
   const latestRequest = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const chosen = new Set(value.map((item) => item.value));
 
+  const runSearch = useEffectEvent(async (text: string, request: number) => {
+    setLoading(true);
+    setSearchError(null);
+    const result = await search(text).catch(() => null);
+    if (request !== latestRequest.current) return;
+    setLoading(false);
+    if (!result?.success) {
+      setResults([]);
+      setSearchError((result && !result.success && result.error) || 'Search failed. Try again.');
+      return;
+    }
+    setResults(result.data);
+    setActive(0);
+  });
+
+  const text = query.trim();
+  // The search follows the text once typing pauses, not on every keystroke.
+  const debouncedText = useDebouncedValue(text, DEBOUNCE_MS);
+  // Only a query searches; an empty box lists nothing and asks the server nothing.
+  // The chosen items are listed outside the picker, by `SelectionList`.
+  const searching = text !== '';
+  const listed = searching ? results : [];
+
   useEffect(() => {
-    if (!open) return;
+    // A newer request number also drops any search still in flight.
     const request = ++latestRequest.current;
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setSearchError(null);
-      const result = await search(query).catch(() => null);
-      if (request !== latestRequest.current) return;
-      setLoading(false);
-      if (!result?.success) {
-        setResults([]);
-        setSearchError((result && !result.success && result.error) || 'Search failed. Try again.');
-        return;
-      }
-      setResults(result.data);
-      setActive(0);
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [open, query, search]);
+    if (!open || !debouncedText) return;
+    void runSearch(debouncedText, request);
+  }, [open, debouncedText]);
 
   // Close the results when focus or a click leaves the picker.
   useEffect(() => {
@@ -154,28 +144,25 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
     );
   };
 
-  const remove = (item: T) => onChange(value.filter((existing) => existing.value !== item.value));
-
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       setOpen(true);
-      if (results.length === 0) return;
+      if (listed.length === 0) return;
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((current) => (current + step + results.length) % results.length);
+      setActive((current) => (current + step + listed.length) % listed.length);
     } else if (event.key === 'Enter') {
       // Never submit the surrounding form from the search box.
       event.preventDefault();
-      const item = results[active];
+      const item = listed[active];
       if (open && item) toggle(item);
     }
   };
 
-  const visible = expanded ? value : value.slice(0, COLLAPSED_COUNT);
   const showResults = open && !disabled;
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-3" data-testid={testId}>
+    <div ref={rootRef} className="flex flex-col gap-2" data-testid={testId}>
       <div className="flex flex-col gap-1">
         <label htmlFor={inputId} className="flex items-center gap-2 text-sm font-medium">
           {label}
@@ -204,7 +191,7 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={
-              showResults && results[active] ? `${id}-option-${results[active].value}` : undefined
+              showResults && listed[active] ? `${id}-option-${listed[active].value}` : undefined
             }
             autoComplete="off"
             spellCheck={false}
@@ -214,6 +201,7 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
             className="pr-9 pl-9"
             onChange={(event) => {
               setQuery(event.target.value);
+              setActive(0);
               setOpen(true);
             }}
             // Not on focus: a sheet focuses its first field on opening, and the
@@ -222,7 +210,7 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
             onKeyDown={onKeyDown}
             data-testid={testId && `${testId}-search`}
           />
-          {showResults && loading && (
+          {showResults && searching && loading && (
             <LoaderCircle
               className="text-muted-foreground absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin"
               aria-label="Searching"
@@ -237,7 +225,7 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
                 aria-label={`${label} results`}
                 className="max-h-72 overflow-y-auto py-1"
               >
-                {results.map((item, index) => {
+                {listed.map((item, index) => {
                   const reason = lockedReason?.(item);
                   const selected = chosen.has(item.value) || !!reason;
                   return (
@@ -265,103 +253,32 @@ function SearchPicker<T extends PickerOption>(props: SearchPickerProps<T>) {
                         )
                       }
                       title={item.label}
+                      code={item.code}
                       badge={reason ?? item.note}
                       description={item.description}
-                      monospace={monospace}
                       testId={testId && `${testId}-result-${item.value}`}
                     />
                   );
                 })}
               </div>
-              {!loading && (results.length === 0 || searchError) && (
+              {!(searching && loading) && (listed.length === 0 || (searching && searchError)) && (
                 <p
                   className={cn(
                     'px-3 py-3 text-sm',
-                    searchError ? 'text-destructive' : 'text-muted-foreground',
+                    searching && searchError ? 'text-destructive' : 'text-muted-foreground',
                   )}
-                  role={searchError ? 'alert' : undefined}
+                  role={searching && searchError ? 'alert' : undefined}
                 >
-                  {searchError ?? (query ? `Nothing matches “${query}”.` : 'Nothing to add.')}
+                  {!searching
+                    ? `Type to search ${label.toLowerCase()}.`
+                    : (searchError ?? `Nothing matches “${text}”.`)}
                 </p>
               )}
             </div>
           )}
         </div>
       )}
-
-      {value.length === 0 ? (
-        <PickerEmpty {...empty} testId={testId && `${testId}-empty`} />
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          <ItemGroup
-            aria-label={`Selected ${label.toLowerCase()}`}
-            className="overflow-hidden rounded-lg border border-border"
-          >
-            {visible.map((item, index) => {
-              const reason = lockedReason?.(item);
-              return (
-                <Fragment key={item.value}>
-                  {index > 0 && <ItemSeparator />}
-                  <ListItem
-                    role="listitem"
-                    title={item.label}
-                    badge={reason ?? item.note}
-                    description={item.description}
-                    monospace={monospace}
-                    actions={
-                      !disabled && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          className="text-muted-foreground -mr-1"
-                          onClick={() => remove(item)}
-                          aria-label={`Remove ${item.label}`}
-                        >
-                          <X aria-hidden="true" />
-                        </Button>
-                      )
-                    }
-                    testId={testId && `${testId}-selected-${item.value}`}
-                  />
-                </Fragment>
-              );
-            })}
-          </ItemGroup>
-          {value.length > COLLAPSED_COUNT && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="text-muted-foreground self-start"
-              onClick={() => setExpanded((current) => !current)}
-              aria-expanded={expanded}
-            >
-              {expanded ? 'Show fewer' : `Show all ${value.length}`}
-            </Button>
-          )}
-        </div>
-      )}
     </div>
-  );
-}
-
-function PickerEmpty({
-  title,
-  description,
-  icon: Icon = Inbox,
-  testId,
-}: PickerEmptyState & { testId?: string }) {
-  return (
-    <Empty className="gap-3 border border-border p-5 md:p-6" data-testid={testId}>
-      <EmptyHeader className="gap-1">
-        <EmptyMedia variant="icon" className="mb-1 size-9 [&_svg:not([class*='size-'])]:size-5">
-          <Icon aria-hidden />
-        </EmptyMedia>
-        <EmptyTitle className="text-sm">{title}</EmptyTitle>
-        {description && <EmptyDescription className="text-xs">{description}</EmptyDescription>}
-      </EmptyHeader>
-    </Empty>
   );
 }
 

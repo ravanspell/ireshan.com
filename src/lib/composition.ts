@@ -80,6 +80,7 @@ installAccessResolver(async (userId) => {
 export const aiWritingController = aiWriting.controller;
 export const authController = auth.controller;
 export const mediaController = media.controller;
+export const permissionController = permission.controller;
 export const postController = post.controller;
 export const roleController = role.controller;
 export const tagController = tag.controller;

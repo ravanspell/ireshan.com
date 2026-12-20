@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, UserCog } from 'lucide-react';
+import { KeyRound, SearchX, UserCog, Users } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import {
@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
-import Typography from '@atoms/Typography/Typography';
+import EmptyState from '@molecules/EmptyState/EmptyState';
 import UserIdentity from '@molecules/UserIdentity/UserIdentity';
 import { formatDate } from '@lib/date';
 import type { UserAccount } from '@modules/user/user.model';
@@ -30,26 +30,16 @@ export interface UserTableProps {
 const UserTable = ({ users, query, currentUserId, onManage }: UserTableProps) => {
   if (users.length === 0) {
     return (
-      <div
-        data-testid="users-empty"
-        className="flex flex-col items-start gap-2 rounded-lg border border-dashed border-border p-8"
-      >
-        <Typography
-          variant="h3"
-          as="h3"
-          className="text-base font-semibold"
-          text={query ? `No users match “${query}”` : 'No users yet'}
-        />
-        <Typography
-          as="p"
-          className="text-muted-foreground text-sm"
-          text={
-            query
-              ? 'Try part of their email address or name.'
-              : 'People appear here once they have signed up.'
-          }
-        />
-      </div>
+      <EmptyState
+        icon={query ? SearchX : Users}
+        title={query ? `No users match “${query}”` : 'No users yet'}
+        description={
+          query
+            ? 'Try part of their email address or name.'
+            : 'People appear here once they have signed up.'
+        }
+        testId="users-empty"
+      />
     );
   }
 
@@ -99,7 +89,9 @@ const UserTable = ({ users, query, currentUserId, onManage }: UserTableProps) =>
                 {user.directPermissions.length > 0 ? (
                   <Badge
                     variant="outline"
-                    title={user.directPermissions.join(', ')}
+                    title={user.directPermissions
+                      .map((permission) => permission.description ?? permission.key)
+                      .join('\n')}
                     className="font-normal"
                   >
                     <KeyRound aria-hidden="true" />

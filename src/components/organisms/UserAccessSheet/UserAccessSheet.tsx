@@ -13,8 +13,8 @@ import {
 } from '@/components/atoms/sheet';
 import FormStatus from '@molecules/FormStatus/FormStatus';
 import SearchPicker from '@molecules/SearchPicker/SearchPicker';
+import SelectionList from '@molecules/SelectionList/SelectionList';
 import {
-  permissionKeyOption,
   permissionOption,
   roleOption,
   useOptionSearch,
@@ -59,10 +59,13 @@ const UserAccessSheet = (props: UserAccessSheetProps) => {
   const findPermissions = useOptionSearch(searchPermissions, permissionOption);
 
   const initialRoleIds = useMemo(() => user?.roles.map((role) => role.id) ?? [], [user]);
-  const initialKeys = useMemo(() => user?.directPermissions ?? [], [user]);
+  const initialKeys = useMemo(
+    () => user?.directPermissions.map((permission) => permission.key) ?? [],
+    [user],
+  );
   const [roles, setRoles] = useState<RolePickerOption[]>(() => user?.roles.map(roleOption) ?? []);
   const [permissions, setPermissions] = useState<PermissionPickerOption[]>(
-    () => user?.directPermissions.map(permissionKeyOption) ?? [],
+    () => user?.directPermissions.map(permissionOption) ?? [],
   );
   const [error, setError] = useState<string | null>(null);
   const [isSaving, startSave] = useTransition();
@@ -71,12 +74,18 @@ const UserAccessSheet = (props: UserAccessSheetProps) => {
   const grantedByRole = useMemo(() => {
     const granted = new Map<string, string>();
     for (const { role } of roles) {
-      for (const key of role.permissions) {
+      for (const { key } of role.permissions) {
         if (!granted.has(key)) granted.set(key, role.name);
       }
     }
     return granted;
   }, [roles]);
+
+  /** "From editor" for a permission a chosen role already gives. */
+  const fromRole = (option: PermissionPickerOption) => {
+    const role = grantedByRole.get(option.value);
+    return role ? `From ${role}` : undefined;
+  };
 
   const effectiveCount = new Set([...grantedByRole.keys(), ...permissions.map((p) => p.value)])
     .size;
@@ -132,42 +141,61 @@ const UserAccessSheet = (props: UserAccessSheetProps) => {
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-8 overflow-y-auto px-4 py-5">
-          <SearchPicker
-            id="user-access-roles"
-            label="Roles"
-            value={roles}
-            onChange={setRoles}
-            search={findRoles}
-            placeholder="Search roles"
-            empty={{
-              title: 'No roles',
-              description: 'Search above to give one.',
-              icon: ShieldCheck,
-            }}
-            disabled={isSaving}
-            testId="user-access-roles"
-          />
-          <SearchPicker
-            id="user-access-permissions"
-            label="Direct permissions"
-            description="Granted to this user alone, on top of their roles."
-            value={permissions}
-            onChange={setPermissions}
-            search={findPermissions}
-            lockedReason={(option) => {
-              const role = grantedByRole.get(option.value);
-              return role ? `From ${role}` : undefined;
-            }}
-            placeholder="Search permissions, e.g. post or publish"
-            empty={{
-              title: 'No direct permissions',
-              description: 'Their roles decide what they can do.',
-              icon: KeyRound,
-            }}
-            disabled={isSaving}
-            monospace
-            testId="user-access-permissions"
-          />
+          <div className="flex flex-col gap-3">
+            <SearchPicker
+              id="user-access-roles"
+              label="Roles"
+              value={roles}
+              onChange={setRoles}
+              search={findRoles}
+              placeholder="Search roles"
+              disabled={isSaving}
+              testId="user-access-roles"
+            />
+            <SelectionList
+              label="Roles"
+              items={roles}
+              onRemove={(option) => setRoles(roles.filter((role) => role.value !== option.value))}
+              disabled={isSaving}
+              empty={{
+                title: 'No roles',
+                description: 'Search above to give one.',
+                icon: ShieldCheck,
+              }}
+              testId="user-access-roles-selected"
+            />
+          </div>
+          <div className="flex flex-col gap-3">
+            <SearchPicker
+              id="user-access-permissions"
+              label="Direct permissions"
+              description="Granted to this user alone, on top of their roles."
+              value={permissions}
+              onChange={setPermissions}
+              search={findPermissions}
+              lockedReason={fromRole}
+              placeholder="Search permissions, e.g. post or publish"
+              disabled={isSaving}
+              testId="user-access-permissions"
+            />
+            <SelectionList
+              label="Direct permissions"
+              items={permissions}
+              onRemove={(option) =>
+                setPermissions(
+                  permissions.filter((permission) => permission.value !== option.value),
+                )
+              }
+              note={fromRole}
+              disabled={isSaving}
+              empty={{
+                title: 'No direct permissions',
+                description: 'Their roles decide what they can do.',
+                icon: KeyRound,
+              }}
+              testId="user-access-permissions-selected"
+            />
+          </div>
         </div>
 
         <SheetFooter className="flex-row flex-wrap items-center justify-end gap-2 border-t border-border">

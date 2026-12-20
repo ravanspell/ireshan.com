@@ -40,8 +40,8 @@ export default function AdminSidebar({ user, ...props }: AdminSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <div className='flex flex-col gap-2 p-2'>
-          <div className='flex gap-2 justify-center items-center'>
+        <div className="flex flex-col gap-2 p-2">
+          <div className="flex gap-2 justify-center items-center">
             <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg font-heading text-sm font-bold">
               AC
             </div>

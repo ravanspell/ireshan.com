@@ -1,6 +1,6 @@
-import { FilePlus2 } from 'lucide-react';
+import { FileClock, FilePlus2 } from 'lucide-react';
 import LinkButton from '@atoms/LinkButton/LinkButton';
-import Typography from '@atoms/Typography/Typography';
+import EmptyState from '@molecules/EmptyState/EmptyState';
 import DraftPostCard from '@molecules/DraftPostCard/DraftPostCard';
 import { ROUTES } from '@lib/constants/routes';
 import type { Post } from '@modules/post/post.model';
@@ -18,29 +18,21 @@ const DraftPostList = (props: DraftPostListProps) => {
 
   if (drafts.length === 0) {
     return (
-      <div
+      <EmptyState
         id="admin-drafts-empty-state"
-        className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border p-8"
-      >
-        <Typography
-          variant="h3"
-          as="h2"
-          className="text-base font-semibold"
-          text="No drafts right now"
-        />
-        <Typography
-          as="p"
-          className="text-muted-foreground text-sm"
-          text="Everything you have written is published. Start something new and it will wait here until you publish it."
-        />
-        <LinkButton
-          href={ROUTES.ADMIN.EDITOR}
-          label="New post"
-          icon={FilePlus2}
-          variant="primary"
-          testId="drafts-empty-new-post"
-        />
-      </div>
+        icon={FileClock}
+        title="No drafts right now"
+        description="Everything you have written is published. Start something new and it will wait here until you publish it."
+        action={
+          <LinkButton
+            href={ROUTES.ADMIN.EDITOR}
+            label="New post"
+            icon={FilePlus2}
+            variant="primary"
+            testId="drafts-empty-new-post"
+          />
+        }
+      />
     );
   }
 

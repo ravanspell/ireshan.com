@@ -1,3 +1,4 @@
+import type { PermissionInfo } from '@modules/permission/permission.model';
 import type { RoleOption } from '@modules/role/role.model';
 
 /**
@@ -30,8 +31,8 @@ export interface UserAccount {
   lastSignInAt: Date | null;
   /** The roles the user holds, with what they grant. */
   roles: RoleOption[];
-  /** Keys of the permissions granted to the user directly, on top of their roles'. */
-  directPermissions: string[];
+  /** The permissions granted to the user directly, on top of their roles'. */
+  directPermissions: PermissionInfo[];
 }
 
 /** Shape `UserRepository` selects from `auth.users`. */

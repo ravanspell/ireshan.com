@@ -29,12 +29,20 @@ export const MOCK_PERMISSIONS: PermissionInfo[] = [
   { key: 'role:delete', description: 'Delete custom roles.' },
 ];
 
+/** Looks up mock permissions by key, for roles and grants written as keys. */
+function described(keys: readonly string[]): PermissionInfo[] {
+  return keys.map(
+    (key) =>
+      MOCK_PERMISSIONS.find((permission) => permission.key === key) ?? { key, description: null },
+  );
+}
+
 const ROLE_SEED: Omit<RoleSummary, 'userCount'>[] = [
   {
     id: 'role-admin',
     name: 'admin',
     description: 'Full access. Holds every permission.',
-    permissions: MOCK_PERMISSIONS.map((permission) => permission.key),
+    permissions: MOCK_PERMISSIONS,
     builtIn: true,
     locked: true,
   },
@@ -42,14 +50,14 @@ const ROLE_SEED: Omit<RoleSummary, 'userCount'>[] = [
     id: 'role-editor',
     name: 'editor',
     description: 'Writes and edits posts, but cannot publish, unpublish or delete them.',
-    permissions: [
+    permissions: described([
       'post:read',
       'post:write',
       'tag:read',
       'tag:write',
       'media:upload',
       'ai:generate',
-    ],
+    ]),
     builtIn: true,
     locked: false,
   },
@@ -57,7 +65,7 @@ const ROLE_SEED: Omit<RoleSummary, 'userCount'>[] = [
     id: 'role-reviewer',
     name: 'reviewer',
     description: 'Reads drafts and decides when they go live.',
-    permissions: ['post:read', 'post:publish', 'tag:read'],
+    permissions: described(['post:read', 'post:publish', 'tag:read']),
     builtIn: false,
     locked: false,
   },
@@ -65,7 +73,7 @@ const ROLE_SEED: Omit<RoleSummary, 'userCount'>[] = [
     id: 'role-support',
     name: 'support',
     description: 'Looks up users and their access, without changing it.',
-    permissions: ['user:read', 'role:read'],
+    permissions: described(['user:read', 'role:read']),
     builtIn: false,
     locked: false,
   },
@@ -192,7 +200,7 @@ export const MOCK_USERS: UserAccount[] = [
         builtIn,
       }),
     ),
-    directPermissions: access?.direct ?? [],
+    directPermissions: described(access?.direct ?? []),
   };
 });
 

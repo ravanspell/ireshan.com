@@ -7,12 +7,15 @@ import type { PickerOption } from './SearchPicker';
 export type PermissionPickerOption = PickerOption & { permission: PermissionInfo };
 export type RolePickerOption = PickerOption & { role: RoleOption };
 
-/** A permission as a picker row: its key, described. */
+/**
+ * A permission as a picker row: what it allows, in words, with its key under
+ * it for people who know the keys. A permission without a description shows its key.
+ */
 export function permissionOption(permission: PermissionInfo): PermissionPickerOption {
   return {
     value: permission.key,
-    label: permission.key,
-    description: permission.description,
+    label: permission.description ?? permission.key,
+    code: permission.description ? permission.key : undefined,
     permission,
   };
 }

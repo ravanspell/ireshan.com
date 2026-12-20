@@ -16,6 +16,7 @@ import {
 } from '@/components/atoms/sheet';
 import FormStatus from '@molecules/FormStatus/FormStatus';
 import SearchPicker from '@molecules/SearchPicker/SearchPicker';
+import SelectionList from '@molecules/SelectionList/SelectionList';
 import {
   permissionKeyOption,
   permissionOption,
@@ -66,14 +67,22 @@ const RoleSheet = (props: RoleSheetProps) => {
     defaultValues: {
       name: role?.name ?? '',
       description: role?.description ?? '',
-      permissionKeys: role?.permissions ?? [],
+      permissionKeys: role?.permissions.map((permission) => permission.key) ?? [],
     },
   });
 
   const findPermissions = useOptionSearch(searchPermissions, permissionOption);
-  // Descriptions of permissions seen in search results. The form stores keys
-  // only, and a saved role arrives with keys only.
-  const [known, setKnown] = useState(() => new Map<string, PermissionPickerOption>());
+  // The form stores keys only. Their descriptions come from the saved role and
+  // from search results, so every chosen permission can be shown in words.
+  const [known, setKnown] = useState(
+    () =>
+      new Map<string, PermissionPickerOption>(
+        (role?.permissions ?? []).map((permission) => [
+          permission.key,
+          permissionOption(permission),
+        ]),
+      ),
+  );
   const toOptions = (keys: string[]) =>
     keys.map((key) => known.get(key) ?? permissionKeyOption(key));
 
@@ -166,33 +175,43 @@ const RoleSheet = (props: RoleSheetProps) => {
               control={control}
               name="permissionKeys"
               render={({ field, fieldState }) => (
-                <SearchPicker
-                  id="role-permissions"
-                  label="Permissions"
-                  description="Everyone with this role gets all of these."
-                  value={toOptions(field.value)}
-                  onChange={(options) => {
-                    setKnown((current) => {
-                      const next = new Map(current);
-                      for (const option of options) {
-                        if (option.description) next.set(option.value, option);
-                      }
-                      return next;
-                    });
-                    field.onChange(options.map((option) => option.value));
-                  }}
-                  search={findPermissions}
-                  placeholder="Search permissions, e.g. post or publish"
-                  empty={{
-                    title: 'No permissions yet',
-                    description: 'Search above to add some.',
-                    icon: KeyRound,
-                  }}
-                  disabled={readOnly || isSubmitting}
-                  error={fieldState.error?.message}
-                  monospace
-                  testId="role-permissions"
-                />
+                <div className="flex flex-col gap-3">
+                  <SearchPicker
+                    id="role-permissions"
+                    label="Permissions"
+                    description="Everyone with this role gets all of these."
+                    value={toOptions(field.value)}
+                    onChange={(options) => {
+                      setKnown((current) => {
+                        const next = new Map(current);
+                        for (const option of options) {
+                          if (option.permission.description) next.set(option.value, option);
+                        }
+                        return next;
+                      });
+                      field.onChange(options.map((option) => option.value));
+                    }}
+                    search={findPermissions}
+                    placeholder="Search permissions, e.g. post or publish"
+                    disabled={readOnly || isSubmitting}
+                    error={fieldState.error?.message}
+                    testId="role-permissions"
+                  />
+                  <SelectionList
+                    label="Permissions"
+                    items={toOptions(field.value)}
+                    onRemove={(option) =>
+                      field.onChange(field.value.filter((key) => key !== option.value))
+                    }
+                    disabled={readOnly || isSubmitting}
+                    empty={{
+                      title: 'No permissions yet',
+                      description: 'Search above to add some.',
+                      icon: KeyRound,
+                    }}
+                    testId="role-permissions-selected"
+                  />
+                </div>
               )}
             />
           </div>

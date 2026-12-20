@@ -11,10 +11,7 @@ export interface ProfileImageProps {
 const ProfileImage = (props: ProfileImageProps) => {
   const { src, id } = props;
   return (
-    <div
-      id={id}
-      className="relative bg-secondary border border-border p-3 rounded-full h-9 w-9"
-    >
+    <div id={id} className="relative bg-secondary border border-border p-3 rounded-full h-9 w-9">
       <Image
         fill
         src={src}

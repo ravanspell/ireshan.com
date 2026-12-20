@@ -1,5 +1,7 @@
 import { BaseService } from '@lib/core/base.service';
+import { SEARCH_RESULT_LIMIT } from '@lib/search';
 import { PermissionRepository } from './permission.repository';
+import type { PermissionInfo } from './permission.model';
 
 export class PermissionService extends BaseService {
   constructor(private permissionRepository: PermissionRepository) {
@@ -9,6 +11,11 @@ export class PermissionService extends BaseService {
   /** Keys of the permissions granted to `userId` directly, on top of their roles'. */
   public async getUserPermissions(userId: string): Promise<string[]> {
     return this.permissionRepository.findKeysByUserId(userId);
+  }
+
+  public async searchPermissions(query: string): Promise<PermissionInfo[]> {
+    if (!query) return [];
+    return this.permissionRepository.search(query, SEARCH_RESULT_LIMIT);
   }
 
   /** How many permissions exist. */
