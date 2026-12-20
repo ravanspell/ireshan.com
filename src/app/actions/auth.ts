@@ -2,7 +2,8 @@
 
 import { authController } from '@lib/composition';
 import { redirect } from 'next/navigation';
-import { LoginFormData } from '@modules/auth/auth.dto';
+import type { ControllerResult } from '@lib/core/base.controller';
+import type { ChangePasswordData, LoginFormData, UpdateProfileData } from '@modules/auth/auth.dto';
 import { ROUTES } from '@/lib/constants/routes';
 import { resolveNextPath } from '@/lib/auth/redirect';
 
@@ -48,4 +49,23 @@ export async function logoutAction() {
 
   // Redirect to login page on successful logout
   redirect(ROUTES.LOGIN);
+}
+
+// TODO(settings-backend): forward to `authController` once it can update the
+// profile and password. Until then these refuse, so the forms never pretend to save.
+
+/** Server Action: Update Profile - the signed-in user's display name and avatar. */
+export async function updateProfileAction(
+  input: UpdateProfileData,
+): Promise<ControllerResult<never>> {
+  void input;
+  return { success: false, error: 'Saving your profile isn’t connected yet.' };
+}
+
+/** Server Action: Change Password - after checking the current one. */
+export async function changePasswordAction(
+  input: ChangePasswordData,
+): Promise<ControllerResult<never>> {
+  void input;
+  return { success: false, error: 'Changing your password isn’t connected yet.' };
 }

@@ -18,19 +18,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/atoms/sidebar';
+import { initials } from '@/lib/utils';
+
 export interface AdminUser {
   name: string;
   email: string;
   avatarUrl?: string;
-}
-
-function initials(name: string) {
-  return name
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('');
 }
 
 function UserSummary({ user }: { user: AdminUser }) {

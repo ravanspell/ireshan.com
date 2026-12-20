@@ -50,9 +50,13 @@ const llm = new Llm();
 // ---------- Modules, in dependency order ----------
 
 const rateLimit = createRateLimitModule({ db });
-const user = createUserModule({ db });
 const permission = createPermissionModule({ db });
-const role = createRoleModule({ db });
+const role = createRoleModule({ db, permissionService: permission.service });
+const user = createUserModule({
+  db,
+  roleService: role.service,
+  permissionService: permission.service,
+});
 const tag = createTagModule({ db });
 const auth = createAuthModule({ rateLimitService: rateLimit.service });
 const post = createPostModule({ db, tagService: tag.service, userService: user.service });
@@ -80,5 +84,8 @@ installAccessResolver(async (userId) => {
 export const aiWritingController = aiWriting.controller;
 export const authController = auth.controller;
 export const mediaController = media.controller;
+export const permissionController = permission.controller;
 export const postController = post.controller;
+export const roleController = role.controller;
+export const userController = user.controller;
 export const tagController = tag.controller;

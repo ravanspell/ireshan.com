@@ -15,7 +15,7 @@ const SideBar = () => {
       aria-label="Main Navigation"
     >
       <div className="">
-        <div className='flex flex-col gap-10'>
+        <div className="flex flex-col gap-10">
           <div>
             <Typography variant="h2" className="text-4xl font-bold mb-1" text="Ireshan Pathirana" />
             <Typography
