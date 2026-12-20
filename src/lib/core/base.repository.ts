@@ -23,6 +23,20 @@ export abstract class BaseRepository {
   }
 
   /**
+   * Escapes `%`, `_` and `\` so a search matches them as typed, not as LIKE
+   * wildcards. Prisma's `contains` and `startsWith` don't escape them. Both
+   * Prisma and raw `ESCAPE '\'` patterns use `\`, Postgres's default escape.
+   *
+   * @example
+   * ```ts
+   * where: { name: { contains: this.escapeLike(search), mode: 'insensitive' } }
+   * ```
+   */
+  protected escapeLike(text: string): string {
+    return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+  }
+
+  /**
    * Narrow a validated object to what Prisma accepts for a `Json` column.
    *
    * Prisma's `InputJsonValue` demands an index signature, which a precise

@@ -2,8 +2,8 @@ import { BaseService, IsolationLevel, Transactional } from '@lib/core/base.servi
 import { isBuiltInRole } from '@lib/constants/roles';
 import type { PermissionService } from '@modules/permission/permission.service';
 import { RoleRepository } from './role.repository';
-import type { CreateRoleData } from './role.dto';
-import type { RoleGrant, RoleList, RoleOption, RoleSummary } from './role.model';
+import { ROLES_PAGE_SIZE, type CreateRoleData, type ListRolesQuery } from './role.dto';
+import type { RoleDetail, RoleGrant, RoleList, RoleOption, RoleSummary } from './role.model';
 
 /** Roles, the permissions they grant, and the roles users hold. */
 export class RoleService extends BaseService {
@@ -29,13 +29,24 @@ export class RoleService extends BaseService {
     return byUser;
   }
 
-  /** Every role with its permissions and holders, and the size of the permission catalog. */
-  public async listRoles(): Promise<RoleList> {
-    const [roles, permissionCount] = await Promise.all([
-      this.roleRepository.findAllSummaries(),
+  /** A page of roles matching the search, with counts, and the size of the permission catalog. */
+  public async listRoles({ q, page }: ListRolesQuery): Promise<RoleList> {
+    const [{ roles, total }, permissionCount] = await Promise.all([
+      this.roleRepository.findSummaries(q, (page - 1) * ROLES_PAGE_SIZE, ROLES_PAGE_SIZE),
       this.permissionService.countPermissions(),
     ]);
-    return { roles, permissionCount };
+    return { roles: { items: roles, total, page, pageSize: ROLES_PAGE_SIZE }, permissionCount };
+  }
+
+  /**
+   * One role with every permission it grants, for the role editor.
+   *
+   * @throws NotFoundError when no role has the id
+   */
+  public async getRole(id: string): Promise<RoleDetail> {
+    const role = await this.roleRepository.findDetailById(id);
+    if (role === null) this.notFound('Role');
+    return role;
   }
 
   /**

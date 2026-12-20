@@ -33,8 +33,9 @@ export class PermissionRepository extends BaseRepository {
    * with it come first, then keys or descriptions that contain it.
    */
   public async search(query: string, limit: number): Promise<PermissionInfo[]> {
+    const text = this.escapeLike(query);
     const byPrefix = await this.tx.permission.findMany({
-      where: { key: { startsWith: query, mode: 'insensitive' } },
+      where: { key: { startsWith: text, mode: 'insensitive' } },
       select: INFO_SELECT,
       orderBy: { key: 'asc' },
       take: limit,
@@ -45,8 +46,8 @@ export class PermissionRepository extends BaseRepository {
       where: {
         key: { notIn: byPrefix.map((permission) => permission.key) },
         OR: [
-          { key: { contains: query, mode: 'insensitive' } },
-          { description: { contains: query, mode: 'insensitive' } },
+          { key: { contains: text, mode: 'insensitive' } },
+          { description: { contains: text, mode: 'insensitive' } },
         ],
       },
       select: INFO_SELECT,

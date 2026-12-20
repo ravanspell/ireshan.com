@@ -4,7 +4,7 @@ import { assertCanGrant } from '@lib/auth/permission-utils';
 import { PERMISSIONS } from '@lib/constants/permissions';
 import { ROUTES } from '@lib/constants/routes';
 import { RoleService } from './role.service';
-import { createRoleSchema, roleIdSchema } from './role.dto';
+import { createRoleSchema, listRolesSchema, roleIdSchema } from './role.dto';
 
 /** Server Action handlers for roles. */
 export class RoleController extends BaseController {
@@ -14,10 +14,20 @@ export class RoleController extends BaseController {
 
   // ---------- Reads ----------
 
-  /** Every role, for the Settings › Roles tab. */
+  /** A page of roles, for Settings › Roles. `query` is `{ q, page }`. */
   @Authenticated({ permissions: [PERMISSIONS.ROLE_READ] })
-  public listRoles() {
-    return this.run('Failed to load roles', () => this.roleService.listRoles());
+  public listRoles(query: unknown) {
+    return this.runValidated(listRolesSchema, query, 'Failed to load roles', (data) =>
+      this.roleService.listRoles(data),
+    );
+  }
+
+  /** One role with its permissions, for the role editor. */
+  @Authenticated({ permissions: [PERMISSIONS.ROLE_READ] })
+  public getRole(id: unknown) {
+    return this.runValidated(roleIdSchema, id, 'Failed to load role', (roleId) =>
+      this.roleService.getRole(roleId),
+    );
   }
 
   // ---------- Writes ----------
