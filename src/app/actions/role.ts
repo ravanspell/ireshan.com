@@ -3,9 +3,17 @@
 import { roleController } from '@lib/composition';
 import type { ControllerResult } from '@lib/core/base.controller';
 import type { CreateRoleData, UpdateRoleData } from '@modules/role/role.dto';
-import type { RoleOption, RoleSummary } from '@modules/role/role.model';
+import type { RoleDetail, RoleOption, RoleSummary } from '@modules/role/role.model';
 import { mockSearchRoles } from '@templates/settings.mocks';
 const NOT_CONNECTED = 'Saving roles isn’t connected yet.';
+
+/**
+ * Server Action: Get Role - one role with every permission it grants, loaded
+ * when the role editor opens.
+ */
+export async function getRoleAction(id: string): Promise<ControllerResult<RoleDetail>> {
+  return roleController.getRole(id);
+}
 
 /**
  * Server Action: Create Role - a custom role with the given permissions.

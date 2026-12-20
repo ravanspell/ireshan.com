@@ -27,3 +27,18 @@ export type UpdateRoleData = z.infer<typeof updateRoleSchema>;
 
 /** A role's id, e.g. to delete it. */
 export const roleIdSchema = z.uuid('Unknown role');
+
+/** Roles shown per page on Settings › Roles. */
+export const ROLES_PAGE_SIZE = 25;
+
+/**
+ * The Roles tab's search and page, from the URL (`?q=review&page=2`). Anything
+ * malformed falls back to the first page of all roles instead of failing.
+ */
+export const listRolesSchema = z.object({
+  /** Matched against name and description. */
+  q: z.string().trim().max(100).catch(''),
+  page: z.coerce.number().int().min(1).catch(1),
+});
+
+export type ListRolesQuery = z.infer<typeof listRolesSchema>;

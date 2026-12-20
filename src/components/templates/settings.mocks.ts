@@ -4,7 +4,8 @@
 import type { Page } from '@lib/pagination';
 import { SEARCH_RESULT_LIMIT, searchQuerySchema } from '@/lib/search';
 import type { PermissionInfo } from '@modules/permission/permission.model';
-import type { RoleOption, RoleSummary } from '@modules/role/role.model';
+import { ROLES_PAGE_SIZE, type ListRolesQuery } from '@modules/role/role.dto';
+import type { RoleDetail, RoleOption, RoleSummary } from '@modules/role/role.model';
 import { USERS_PAGE_SIZE, type ListUsersQuery } from '@modules/user/user.dto';
 import type { UserAccount } from '@modules/user/user.model';
 
@@ -34,7 +35,7 @@ function described(keys: readonly string[]): PermissionInfo[] {
   );
 }
 
-const ROLE_SEED: Omit<RoleSummary, 'userCount'>[] = [
+const ROLE_SEED: Omit<RoleDetail, 'userCount' | 'permissionCount'>[] = [
   {
     id: 'role-admin',
     name: 'admin',
@@ -201,10 +202,44 @@ export const MOCK_USERS: UserAccount[] = [
   };
 });
 
-export const MOCK_ROLES: RoleSummary[] = ROLE_SEED.map((role) => ({
+/** Every mock role with its permissions, as the role editor loads one. */
+export const MOCK_ROLE_DETAILS: RoleDetail[] = ROLE_SEED.map((role) => ({
   ...role,
+  permissionCount: role.permissions.length,
   userCount: MOCK_USERS.filter((user) => user.roles.some(({ id }) => id === role.id)).length,
 }));
+
+/** Searches and pages the mock roles the way the Roles tab's query does. */
+export function mockRolesPage({ q, page }: ListRolesQuery): Page<RoleSummary> {
+  const needle = q.toLowerCase();
+  const matches = MOCK_ROLE_DETAILS.filter((role) =>
+    `${role.name} ${role.description ?? ''}`.toLowerCase().includes(needle),
+  ).map(({ id, name, description, builtIn, locked, permissionCount, userCount }): RoleSummary => ({
+    id,
+    name,
+    description,
+    builtIn,
+    locked,
+    permissionCount,
+    userCount,
+  }));
+  const start = (page - 1) * ROLES_PAGE_SIZE;
+  return {
+    items: matches.slice(start, start + ROLES_PAGE_SIZE),
+    total: matches.length,
+    page,
+    pageSize: ROLES_PAGE_SIZE,
+  };
+}
+
+/** Loads a mock role like `getRoleAction`, after a short delay so the loading state shows. */
+export async function mockGetRole(id: string) {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const role = MOCK_ROLE_DETAILS.find((candidate) => candidate.id === id);
+  return role
+    ? { success: true as const, data: role }
+    : { success: false as const, error: 'Role not found' };
+}
 
 /** Searches and pages `MOCK_USERS` the way the Users tab's query will. */
 export function mockUsersPage({ q, page }: ListUsersQuery): Page<UserAccount> {
@@ -244,7 +279,7 @@ export async function mockSearchPermissions(query: string) {
 }
 
 export async function mockSearchRoles(query: string) {
-  const options: RoleOption[] = MOCK_ROLES.map(
+  const options: RoleOption[] = MOCK_ROLE_DETAILS.map(
     ({ id, name, description, permissions, builtIn }) => ({
       id,
       name,

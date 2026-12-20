@@ -6,17 +6,27 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import Typography from '@atoms/Typography/Typography';
 import AlertDialog from '@molecules/AlertDialog/AlertDialog';
+import Pagination from '@molecules/Pagination/Pagination';
+import SearchForm from '@molecules/SearchForm/SearchForm';
 import SettingsPageHeader from '@molecules/SettingsPageHeader/SettingsPageHeader';
 import RoleSheet from '@organisms/RoleSheet/RoleSheet';
 import RoleTable from '@organisms/RoleTable/RoleTable';
+import { ROUTES } from '@lib/constants/routes';
+import type { ControllerResult } from '@lib/core/base.controller';
 import type { ActionResult } from '@/lib/form-errors';
+import type { Page } from '@lib/pagination';
 import type { SearchAction } from '@/lib/search';
 import type { PermissionInfo } from '@modules/permission/permission.model';
 import type { CreateRoleData, UpdateRoleData } from '@modules/role/role.dto';
-import type { RoleSummary } from '@modules/role/role.model';
+import type { RoleDetail, RoleSummary } from '@modules/role/role.model';
 
 export interface RoleSettingsTemplateProps {
-  roles: RoleSummary[];
+  /** The current page of roles matching `query`. */
+  roles: Page<RoleSummary>;
+  /** The search, `?q=`. Empty for all roles. */
+  query: string;
+  /** Loads a role's permissions when the editor opens it. */
+  getRoleAction: (id: string) => Promise<ControllerResult<RoleDetail>>;
   /** Size of the permission catalog, for "6 of 14" in the table. */
   permissionCount: number;
   /** Finds permissions for the role editor. */
@@ -35,13 +45,25 @@ const unavailable = async (): Promise<ActionResult> => ({
   error: 'You don’t have permission to do this.',
 });
 
+/** URL of a page of results, keeping the search. */
+function rolesHref(query: string, page: number): string {
+  const params = new URLSearchParams();
+  if (query) params.set('q', query);
+  if (page > 1) params.set('page', String(page));
+  const search = params.toString();
+  return search ? `${ROUTES.ADMIN.SETTINGS.ROLES}?${search}` : ROUTES.ADMIN.SETTINGS.ROLES;
+}
+
 /**
  * Settings › Roles. Owns the role editor, the delete confirmation and their
- * writes; the page stays a Server Component.
+ * writes; the page stays a Server Component that reads the search and page
+ * from the URL.
  */
 const RoleSettingsTemplate = (props: RoleSettingsTemplateProps) => {
   const {
     roles,
+    query,
+    getRoleAction,
     permissionCount,
     searchPermissionsAction,
     createRoleAction,
@@ -120,18 +142,39 @@ const RoleSettingsTemplate = (props: RoleSettingsTemplateProps) => {
           text={error}
         />
       ) : (
-        <RoleTable
-          roles={roles}
-          permissionCount={permissionCount}
-          // Viewing needs no write access: a locked role, or a read-only visitor, opens read-only.
-          onEdit={openEditor}
-          onDelete={deleteRoleAction ? setPendingDelete : undefined}
-        />
+        <>
+          <SearchForm
+            action={ROUTES.ADMIN.SETTINGS.ROLES}
+            defaultValue={query}
+            label="Search roles"
+            placeholder="Search by name or description"
+            testId="roles-search"
+          />
+
+          <RoleTable
+            roles={roles.items}
+            query={query}
+            permissionCount={permissionCount}
+            // Viewing needs no write access: a locked role, or a read-only visitor, opens read-only.
+            onEdit={openEditor}
+            onDelete={deleteRoleAction ? setPendingDelete : undefined}
+          />
+
+          <Pagination
+            total={roles.total}
+            page={roles.page}
+            pageSize={roles.pageSize}
+            hrefForPage={(page) => rolesHref(query, page)}
+            noun="roles"
+            testId="roles-pagination"
+          />
+        </>
       )}
 
       <RoleSheet
         key={session}
         role={editing}
+        loadRole={getRoleAction}
         searchPermissions={searchPermissionsAction}
         open={open}
         onOpenChange={setOpen}

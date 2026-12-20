@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, Lock, SquarePen, Trash2 } from 'lucide-react';
+import { Eye, Lock, SearchX, SquarePen, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/atoms/badge';
 import {
   Table,
@@ -11,10 +11,13 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import ActionMenu, { type ActionMenuItem } from '@molecules/ActionMenu/ActionMenu';
+import EmptyState from '@molecules/EmptyState/EmptyState';
 import type { RoleSummary } from '@modules/role/role.model';
 
 export interface RoleTableProps {
   roles: RoleSummary[];
+  /** The search the list was filtered by, to tell "no match" from "no roles". */
+  query?: string;
   /** Size of the permission catalog, for "6 of 14". */
   permissionCount: number;
   /** Opens the role editor (read-only for a locked role). */
@@ -23,9 +26,21 @@ export interface RoleTableProps {
   onDelete?: (role: RoleSummary) => void;
 }
 
-/** Settings › Roles: every role, what it grants and how many people hold it. */
-const RoleTable = ({ roles, permissionCount, onEdit, onDelete }: RoleTableProps) => {
+/** Settings › Roles: a page of roles, how much each grants and how many people hold it. */
+const RoleTable = ({ roles, query, permissionCount, onEdit, onDelete }: RoleTableProps) => {
   const hasActions = !!onEdit || !!onDelete;
+
+  // Built-in roles always exist, so an empty list only follows a search.
+  if (roles.length === 0) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        title={query ? `No roles match “${query}”` : 'No roles found'}
+        description="Try part of the role’s name or description."
+        testId="roles-empty"
+      />
+    );
+  }
 
   const actionsFor = (role: RoleSummary): ActionMenuItem[] => [
     ...(onEdit
@@ -90,9 +105,9 @@ const RoleTable = ({ roles, permissionCount, onEdit, onDelete }: RoleTableProps)
               </TableCell>
 
               <TableCell className="text-sm tabular-nums">
-                {role.permissions.length === permissionCount
+                {role.permissionCount === permissionCount
                   ? 'All'
-                  : `${role.permissions.length} of ${permissionCount}`}
+                  : `${role.permissionCount} of ${permissionCount}`}
               </TableCell>
 
               <TableCell className="text-muted-foreground hidden text-sm tabular-nums sm:table-cell">

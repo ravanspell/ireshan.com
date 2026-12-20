@@ -1,8 +1,12 @@
+import type { Prisma } from '@generated/prisma/client';
 import { BaseRepository } from '@lib/core/base.repository';
+import { BUILT_IN_ROLES } from '@lib/constants/roles';
 import {
+  toRoleDetail,
   toRoleGrant,
   toRoleOption,
   toRoleSummary,
+  type RoleDetail,
   type RoleGrant,
   type RoleOption,
   type RoleSummary,
@@ -16,8 +20,18 @@ const OPTION_SELECT = {
   permissions: { select: { permission: { select: { key: true, description: true } } } },
 } as const;
 
-/** What a `RoleSummary` needs from `roles`, in one query. */
-const SUMMARY_SELECT = { ...OPTION_SELECT, _count: { select: { users: true } } } as const;
+/** What a `RoleSummary` needs from `roles`: counts, not the permissions themselves. */
+const SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  _count: { select: { users: true, permissions: true } },
+} as const;
+
+/** What a `RoleDetail` needs from `roles`, in one query. */
+const DETAIL_SELECT = { ...OPTION_SELECT, _count: SUMMARY_SELECT._count } as const;
+
+const BUILT_IN_NAMES = Object.values(BUILT_IN_ROLES);
 
 /** `roles`, `role_permissions` and `user_roles`. */
 export class RoleRepository extends BaseRepository {
@@ -79,11 +93,51 @@ export class RoleRepository extends BaseRepository {
     return count > 0;
   }
 
-  /** Every role, built-in ones first, then by name. */
-  public async findAllSummaries(): Promise<RoleSummary[]> {
-    const rows = await this.tx.role.findMany({ select: SUMMARY_SELECT, orderBy: { name: 'asc' } });
-    const roles = rows.map(toRoleSummary);
-    return [...roles.filter((role) => role.builtIn), ...roles.filter((role) => !role.builtIn)];
+  /**
+   * A page of the roles matching `search`: built-in ones first, then by name.
+   * There are only a few built-in roles, so they are read whole and the page
+   * is filled up with custom roles from where they start.
+   */
+  public async findSummaries(
+    search: string,
+    offset: number,
+    limit: number,
+  ): Promise<{ roles: RoleSummary[]; total: number }> {
+    const where = this.matching(search);
+    const builtInWhere = { AND: [where, { name: { in: BUILT_IN_NAMES } }] };
+    const customWhere = { AND: [where, { name: { notIn: BUILT_IN_NAMES } }] };
+
+    const [builtIns, customTotal] = await Promise.all([
+      this.tx.role.findMany({
+        where: builtInWhere,
+        select: SUMMARY_SELECT,
+        orderBy: { name: 'asc' },
+      }),
+      this.tx.role.count({ where: customWhere }),
+    ]);
+
+    const shownBuiltIns = builtIns.slice(offset, offset + limit);
+    const customs =
+      shownBuiltIns.length < limit
+        ? await this.tx.role.findMany({
+            where: customWhere,
+            select: SUMMARY_SELECT,
+            orderBy: { name: 'asc' },
+            skip: Math.max(0, offset - builtIns.length),
+            take: limit - shownBuiltIns.length,
+          })
+        : [];
+
+    return {
+      roles: [...shownBuiltIns, ...customs].map(toRoleSummary),
+      total: builtIns.length + customTotal,
+    };
+  }
+
+  /** One role with every permission it grants, or null for an unknown id. */
+  public async findDetailById(id: string): Promise<RoleDetail | null> {
+    const role = await this.tx.role.findUnique({ where: { id }, select: DETAIL_SELECT });
+    return role ? toRoleDetail(role) : null;
   }
 
   /** Creates a role granting the given permissions. A new role is custom and held by no one. */
@@ -104,5 +158,17 @@ export class RoleRepository extends BaseRepository {
     });
 
     return toRoleSummary(role);
+  }
+
+  /** Roles whose name or description contains `search`, case ignored. Empty matches all. */
+  private matching(search: string): Prisma.RoleWhereInput {
+    if (!search) return {};
+    const text = this.escapeLike(search);
+    return {
+      OR: [
+        { name: { contains: text, mode: 'insensitive' } },
+        { description: { contains: text, mode: 'insensitive' } },
+      ],
+    };
   }
 }
