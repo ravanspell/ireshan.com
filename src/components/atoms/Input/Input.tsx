@@ -1,4 +1,6 @@
-import { InputHTMLAttributes, forwardRef } from 'react';
+'use client';
+
+import { InputHTMLAttributes, forwardRef, useId } from 'react';
 
 /**
  * Props for the Input component
@@ -9,6 +11,8 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   /** Error message displayed below the input field. When present, the input shows error styling */
   error?: string;
+  /** Help text displayed below the input field, hidden while `error` is shown */
+  hint?: string;
   /** Test identifier for automated testing */
   testId?: string;
 }
@@ -45,15 +49,28 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
  * />
  */
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, testId, className = '', ...props }, ref) => {
+  ({ label, error, hint, testId, id, className = '', ...props }, ref) => {
+    // Links the label, error and hint to the field for screen readers.
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const messageId = `${inputId}-message`;
+    const message = error ?? hint;
+
     return (
       <div className="w-full">
         {/* Label - Only rendered if label prop is provided */}
-        {label && <label className="block text-sm font-medium text-foreground mb-2">{label}</label>}
+        {label && (
+          <label htmlFor={inputId} className="block text-sm font-medium text-foreground mb-2">
+            {label}
+          </label>
+        )}
 
         {/* Input Field - Styled with error state support */}
         <input
           ref={ref}
+          id={inputId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? messageId : undefined}
           data-testid={testId}
           className={`
             w-full
@@ -70,14 +87,25 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             focus:border-border-stronger
             focus:ring-2
             focus:ring-ring
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+            read-only:text-muted-foreground
+            read-only:focus:ring-0
             ${error ? 'border-destructive focus:border-destructive focus:ring-destructive/50' : ''}
             ${className}
           `}
           {...props}
         />
 
-        {/* Error Message - Only rendered if error prop is provided */}
-        {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+        {/* Error message, or the hint when there is no error */}
+        {message && (
+          <p
+            id={messageId}
+            className={`mt-1 text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+          >
+            {message}
+          </p>
+        )}
       </div>
     );
   },
