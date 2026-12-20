@@ -30,7 +30,7 @@ src/
 │   ├── page.tsx                 # portfolio home page
 │   ├── blog/                    # public blog: index and [slug]
 │   ├── login/
-│   ├── admin/                   # dashboard (drafts, editor), signed-in users; actions need permissions
+│   ├── admin/                   # dashboard (drafts, editor, settings), signed-in users; actions need permissions
 │   └── actions/                 # Server Actions, one file per domain
 ├── modules/<domain>/            # ai-writing, auth, media, permission, post, rate-limit, role, tag, user
 │   ├── <domain>.dto.ts

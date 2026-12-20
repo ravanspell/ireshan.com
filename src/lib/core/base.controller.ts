@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 import { ZodError, type z } from 'zod';
 
 import { DomainError, TooManyRequestsError } from '@lib/errors';
@@ -79,6 +80,10 @@ export abstract class BaseController {
     try {
       return { success: true, data: await fn() };
     } catch (error) {
+      // Next.js signals redirect(), notFound() and dynamic rendering (e.g.
+      // cookies() during a build) by throwing. Let those through, or a page
+      // would get a failure result instead.
+      unstable_rethrow(error);
       return this.handleError(error, fallbackMessage);
     }
   }
