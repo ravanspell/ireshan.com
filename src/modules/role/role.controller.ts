@@ -4,7 +4,7 @@ import { assertCanGrant } from '@lib/auth/permission-utils';
 import { PERMISSIONS } from '@lib/constants/permissions';
 import { ROUTES } from '@lib/constants/routes';
 import { RoleService } from './role.service';
-import { createRoleSchema } from './role.dto';
+import { createRoleSchema, roleIdSchema } from './role.dto';
 
 /** Server Action handlers for roles. */
 export class RoleController extends BaseController {
@@ -33,6 +33,15 @@ export class RoleController extends BaseController {
       const role = await this.roleService.createRole(data);
       this.revalidate(ROUTES.ADMIN.SETTINGS.ROLES);
       return role;
+    });
+  }
+
+  /** Deletes a custom role. Built-in roles are refused. */
+  @Authenticated({ permissions: [PERMISSIONS.ROLE_DELETE] })
+  public deleteRole(id: unknown) {
+    return this.runValidated(roleIdSchema, id, 'Failed to delete role', async (roleId) => {
+      await this.roleService.deleteRole(roleId);
+      this.revalidate(ROUTES.ADMIN.SETTINGS.ROLES, ROUTES.ADMIN.SETTINGS.USERS);
     });
   }
 }

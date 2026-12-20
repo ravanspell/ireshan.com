@@ -9,7 +9,6 @@ const NOT_CONNECTED = 'Saving roles isn’t connected yet.';
 
 /**
  * Server Action: Create Role - a custom role with the given permissions.
- * Requires `role:write`, and only grants permissions the caller holds.
  */
 export async function createRoleAction(
   input: CreateRoleData,
@@ -23,10 +22,11 @@ export async function updateRoleAction(input: UpdateRoleData): Promise<Controlle
   return { success: false, error: NOT_CONNECTED };
 }
 
-/** Server Action: Delete Role - a custom role; built-in roles can't be deleted. */
-export async function deleteRoleAction(id: string): Promise<ControllerResult<never>> {
-  void id;
-  return { success: false, error: NOT_CONNECTED };
+/**
+ * Server Action: Delete Role - a custom role; built-in roles can't be deleted.
+ */
+export async function deleteRoleAction(id: string): Promise<ControllerResult<void>> {
+  return roleController.deleteRole(id);
 }
 
 /**

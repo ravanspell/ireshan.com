@@ -1,4 +1,5 @@
 import { BaseService, IsolationLevel, Transactional } from '@lib/core/base.service';
+import { isBuiltInRole } from '@lib/constants/roles';
 import type { PermissionService } from '@modules/permission/permission.service';
 import { RoleRepository } from './role.repository';
 import type { CreateRoleData } from './role.dto';
@@ -49,5 +50,23 @@ export class RoleService extends BaseService {
       description: data.description || null,
       permissionIds,
     });
+  }
+
+  /**
+   * Deletes a custom role. Users who held it lose what it gave them, unless
+   * another role or a direct grant gives the same.
+   *
+   * @throws NotFoundError when no role has the id
+   * @throws BadRequestError for a built-in role: the next deploy would create it again
+   */
+  @Transactional()
+  public async deleteRole(id: string): Promise<void> {
+    const name = await this.roleRepository.findNameById(id);
+    if (name === null) this.notFound('Role');
+    if (isBuiltInRole(name)) {
+      this.badRequest(`"${name}" is a built-in role and can't be deleted`);
+    }
+
+    if (!(await this.roleRepository.delete(id))) this.notFound('Role');
   }
 }

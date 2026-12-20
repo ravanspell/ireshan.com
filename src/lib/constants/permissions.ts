@@ -25,6 +25,8 @@ export const PERMISSIONS = {
   ROLE_READ: 'role:read',
   /** Create custom roles and choose their permissions, granting only permissions they hold themselves. */
   ROLE_WRITE: 'role:write',
+  /** Delete custom roles. Users who held one lose what it gave them. */
+  ROLE_DELETE: 'role:delete',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

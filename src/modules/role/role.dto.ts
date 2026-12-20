@@ -24,3 +24,6 @@ export const updateRoleSchema = createRoleSchema.extend({
 });
 
 export type UpdateRoleData = z.infer<typeof updateRoleSchema>;
+
+/** A role's id, e.g. to delete it. */
+export const roleIdSchema = z.uuid('Unknown role');

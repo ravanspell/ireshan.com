@@ -42,6 +42,20 @@ export class RoleRepository extends BaseRepository {
     return role !== null;
   }
 
+  public async findNameById(id: string): Promise<string | null> {
+    const role = await this.tx.role.findUnique({ where: { id }, select: { name: true } });
+    return role?.name ?? null;
+  }
+
+  /**
+   * Deletes a role. Its grants and the users holding it go with it
+   */
+  public async delete(id: string): Promise<boolean> {
+    // `deleteMany`, not `delete`: a role deleted meanwhile is a miss, not an exception.
+    const { count } = await this.tx.role.deleteMany({ where: { id } });
+    return count > 0;
+  }
+
   /** Every role, built-in ones first, then by name. */
   public async findAllSummaries(): Promise<RoleSummary[]> {
     const rows = await this.tx.role.findMany({ select: SUMMARY_SELECT, orderBy: { name: 'asc' } });

@@ -14,7 +14,8 @@ INSERT INTO permissions (id, key, description) VALUES
   (gen_random_uuid()::text, 'media:upload', 'Upload images for posts.'),
   (gen_random_uuid()::text, 'ai:generate',  'Use the AI writing assistant.'),
   (gen_random_uuid()::text, 'role:read',    'See roles and the permissions they grant.'),
-  (gen_random_uuid()::text, 'role:write',   'Create custom roles and choose their permissions, granting only permissions they hold themselves.')
+  (gen_random_uuid()::text, 'role:write',   'Create custom roles and choose their permissions, granting only permissions they hold themselves.'),
+  (gen_random_uuid()::text, 'role:delete',  'Delete custom roles. Users who held one lose what it gave them.')
 ON CONFLICT (key) DO UPDATE
   SET description = EXCLUDED.description
   WHERE permissions.description IS DISTINCT FROM EXCLUDED.description;
