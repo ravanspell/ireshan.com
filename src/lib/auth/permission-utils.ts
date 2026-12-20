@@ -120,3 +120,25 @@ export function assertPermissions(...permissions: Permission[]): void {
     throw new ForbiddenError();
   }
 }
+
+/**
+ * Requires the current user to hold every permission they are about to grant, so a role or
+ * a user can't be given more than the person granting it has. For endpoints that hand out
+ * permissions, whose keys come from the input rather than from `PERMISSIONS`.
+ *
+ * @param permissionKeys - Keys of the permissions being granted
+ * @throws ForbiddenError naming the keys the user doesn't hold
+ * @throws Error when called outside an `@Authenticated({ roles, permissions })` method
+ *
+ * @example
+ * ```ts
+ * assertCanGrant(data.permissionKeys);
+ * ```
+ */
+export function assertCanGrant(permissionKeys: readonly string[]): void {
+  const held = currentAccess().permissions;
+  const notHeld = permissionKeys.filter((key) => !held.has(key));
+  if (notHeld.length > 0) {
+    throw new ForbiddenError(`You can only grant permissions you hold: ${notHeld.join(', ')}`);
+  }
+}

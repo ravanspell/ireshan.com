@@ -21,6 +21,8 @@ export const PERMISSIONS = {
   MEDIA_UPLOAD: 'media:upload',
   /** Use the AI writing assistant. */
   AI_GENERATE: 'ai:generate',
+  /** Create custom roles and choose their permissions, granting only permissions they hold themselves. */
+  ROLE_WRITE: 'role:write',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

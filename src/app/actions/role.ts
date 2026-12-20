@@ -1,20 +1,20 @@
 'use server';
 
+import { roleController } from '@lib/composition';
 import type { ControllerResult } from '@lib/core/base.controller';
 import type { CreateRoleData, UpdateRoleData } from '@modules/role/role.dto';
-import type { RoleOption } from '@modules/role/role.model';
+import type { RoleOption, RoleSummary } from '@modules/role/role.model';
 import { mockSearchRoles } from '@templates/settings.mocks';
-
-// TODO(settings-backend): forward to `roleController` once it exists. Until
-// then the writes refuse, so the role editor never pretends to save, and the
-// search reads sample data.
-
 const NOT_CONNECTED = 'Saving roles isn’t connected yet.';
 
-/** Server Action: Create Role - a custom role with the given permissions. */
-export async function createRoleAction(input: CreateRoleData): Promise<ControllerResult<never>> {
-  void input;
-  return { success: false, error: NOT_CONNECTED };
+/**
+ * Server Action: Create Role - a custom role with the given permissions.
+ * Requires `role:write`, and only grants permissions the caller holds.
+ */
+export async function createRoleAction(
+  input: CreateRoleData,
+): Promise<ControllerResult<RoleSummary>> {
+  return roleController.createRole(input);
 }
 
 /** Server Action: Update Role - replaces a role's name, description and permissions. */

@@ -11,4 +11,14 @@ export class PermissionRepository extends BaseRepository {
 
     return rows.map((row) => row.permission.key);
   }
+
+  /** Ids of the permissions with the given keys. Keys with no permission are left out. */
+  public async findIdsByKeys(keys: readonly string[]): Promise<{ id: string; key: string }[]> {
+    if (keys.length === 0) return [];
+
+    return this.tx.permission.findMany({
+      where: { key: { in: [...keys] } },
+      select: { id: true, key: true },
+    });
+  }
 }
