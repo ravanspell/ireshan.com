@@ -17,7 +17,7 @@ const AboutMeSection = ({ mainContentRef }: AboutMeSectionProps) => {
           variant="body"
           as="p"
           className="text-muted-foreground mb-4"
-          text={`I’m a Senior Software Engineer with over six years of experience building modern, scalable applications and delivering high-quality software.
+          text={`I’m a Senior Software Engineer with over eight years of experience building modern, scalable applications and delivering high-quality software.
               I love "simplicity", solutions that are easy to use yet powerful enough to solve real problems with clarity and efficiency.`}
         />
         <Typography
