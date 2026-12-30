@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import CertificationCard from './CertificationCard';
+import CertificationCard from '@molecules/CertificationCard/CertificationCard';
 
 const meta: Meta<typeof CertificationCard> = {
   component: CertificationCard,

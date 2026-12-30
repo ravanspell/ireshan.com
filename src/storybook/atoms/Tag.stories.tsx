@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
+import Tag from '@atoms/Tag/Tag';
 
-import Card from './Card';
-
-const meta: Meta<typeof Card> = {
-  component: Card,
+const meta: Meta<typeof Tag> = {
+  component: Tag,
 };
 export default meta;
 
@@ -11,6 +10,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
   args: {
-    children: <div>This is text content</div>,
+    label: 'My Tag',
+    id: 'my-tag',
   },
 };

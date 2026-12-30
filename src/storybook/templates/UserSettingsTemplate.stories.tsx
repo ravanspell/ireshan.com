@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { fn } from 'storybook/test';
 
-import UserSettingsTemplate from './UserSettingsTemplate';
+import UserSettingsTemplate from '@templates/UserSettings/UserSettingsTemplate';
 import {
   MOCK_USERS,
   mockSearchPermissions,
   mockSearchRoles,
   mockUsersPage,
-} from '../settings.mocks';
+} from '@templates/settings.mocks';
 
 /** Answers like a Server Action would: after a short round trip. */
 const slow =

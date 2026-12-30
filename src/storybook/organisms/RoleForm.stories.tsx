@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { fn } from 'storybook/test';
 
-import RoleForm from './RoleForm';
+import RoleForm from '@organisms/RoleForm/RoleForm';
 import { MOCK_ROLE_DETAILS, mockSearchPermissions } from '@templates/settings.mocks';
 
 const succeed = async () => ({ success: true as const, data: undefined });

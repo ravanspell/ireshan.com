@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import BlogPostCard from './BlogPostCard';
+import BlogPostCard from '@molecules/BlogPostCard/BlogPostCard';
 import type { Post } from '@modules/post/post.model';
 
 const basePost: Post = {

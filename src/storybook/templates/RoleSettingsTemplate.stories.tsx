@@ -1,13 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { fn } from 'storybook/test';
 
-import RoleSettingsTemplate from './RoleSettingsTemplate';
+import RoleSettingsTemplate from '@templates/RoleSettings/RoleSettingsTemplate';
 import {
   MOCK_PERMISSIONS,
   mockGetRole,
   mockRolesPage,
   mockSearchPermissions,
-} from '../settings.mocks';
+} from '@templates/settings.mocks';
 
 const succeed = async () => ({ success: true as const, data: undefined });
 

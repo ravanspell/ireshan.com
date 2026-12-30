@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import NavBar from './NavBar';
+import NavBar from '@organisms/NavBar/NavBar';
 
 const meta: Meta<typeof NavBar> = {
   component: NavBar,

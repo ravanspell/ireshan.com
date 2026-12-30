@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { Check, KeyRound, X } from 'lucide-react';
 
-import ListItem from './ListItem';
+import ListItem from '@molecules/ListItem/ListItem';
 import { Button } from '@/components/atoms/button';
 import { ItemGroup, ItemSeparator } from '@/components/atoms/item';
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { fn } from 'storybook/test';
 
-import SideSheet, { SideSheetBody, SideSheetFooter } from './SideSheet';
+import SideSheet, { SideSheetBody, SideSheetFooter } from '@molecules/SideSheet/SideSheet';
 import { Button } from '@/components/atoms/button';
 import FormStatus from '@molecules/FormStatus/FormStatus';
 

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import SearchPicker, { type SearchPickerProps } from './SearchPicker';
-import { permissionOption, type PermissionPickerOption } from './options';
+import SearchPicker, { type SearchPickerProps } from '@molecules/SearchPicker/SearchPicker';
+import { permissionOption, type PermissionPickerOption } from '@molecules/SearchPicker/options';
 import SelectionList from '@molecules/SelectionList/SelectionList';
 import { MOCK_PERMISSIONS, mockSearchPermissions } from '@templates/settings.mocks';
 
