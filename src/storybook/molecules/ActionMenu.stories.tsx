@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { Copy, SquarePen, Trash2 } from 'lucide-react';
 
-import ActionMenu from './ActionMenu';
+import ActionMenu from '@molecules/ActionMenu/ActionMenu';
 
 const meta: Meta<typeof ActionMenu> = {
   component: ActionMenu,

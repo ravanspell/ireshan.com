@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import Button from './Button';
+import Button from '@atoms/Button/Button';
 import { CircleArrowDown } from 'lucide-react';
 
 const meta: Meta<typeof Button> = {

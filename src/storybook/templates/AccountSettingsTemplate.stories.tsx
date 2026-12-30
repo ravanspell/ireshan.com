@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { fn } from 'storybook/test';
 
-import AccountSettingsTemplate from './AccountSettingsTemplate';
-import { mockNotConnected } from '../settings.mocks';
+import AccountSettingsTemplate from '@templates/AccountSettings/AccountSettingsTemplate';
+import { mockNotConnected } from '@templates/settings.mocks';
 
 const succeed = async () => ({ success: true as const, data: undefined });
 

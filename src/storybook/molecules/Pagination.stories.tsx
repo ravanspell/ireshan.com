@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 
-import Pagination from './Pagination';
+import Pagination from '@molecules/Pagination/Pagination';
 
 /** 10 pages of 25. */
 const meta: Meta<typeof Pagination> = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { FileClock, FilePlus2, KeyRound, SearchX } from 'lucide-react';
 
-import EmptyState from './EmptyState';
+import EmptyState from '@molecules/EmptyState/EmptyState';
 import LinkButton from '@atoms/LinkButton/LinkButton';
 
 const meta: Meta<typeof EmptyState> = {

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs';
 import { KeyRound } from 'lucide-react';
 import { fn } from 'storybook/test';
 
-import SelectionList, { type SelectionListProps } from './SelectionList';
+import SelectionList, { type SelectionListProps } from '@molecules/SelectionList/SelectionList';
 import { permissionOption, type PermissionPickerOption } from '@molecules/SearchPicker/options';
 import { MOCK_PERMISSIONS } from '@templates/settings.mocks';
 
