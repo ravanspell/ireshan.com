@@ -9,6 +9,7 @@ import { Button } from '@/components/atoms/button';
 import FormStatus from '@molecules/FormStatus/FormStatus';
 import SearchPicker from '@molecules/SearchPicker/SearchPicker';
 import SelectionList from '@molecules/SelectionList/SelectionList';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 import { SideSheetBody, SideSheetFooter } from '@molecules/SideSheet/SideSheet';
 import {
   permissionKeyOption,
@@ -215,13 +216,14 @@ const RoleForm = (props: RoleFormProps) => {
             <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={(!isNew && !isDirty) || isSubmitting}
+            <SubmitButton
+              loading={isSubmitting}
+              loadingText="Saving..."
+              disabled={!isNew && !isDirty}
               data-testid="role-save"
             >
-              {isSubmitting ? 'Saving…' : isNew ? 'Create role' : 'Save role'}
-            </Button>
+              {isNew ? 'Create role' : 'Save role'}
+            </SubmitButton>
           </>
         )}
       </SideSheetFooter>

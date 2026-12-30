@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { Sparkles, X } from 'lucide-react';
 
 import { generateParagraphAction } from '@/app/actions/ai-writing';
 import { Button } from '@/components/atoms/button';
 import { fieldClass } from '@molecules/EditorField/EditorField';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 
 export interface AIAssistPanelProps {
   /** Replace the assist block with this text as paragraphs. */
@@ -55,7 +56,13 @@ export default function AIAssistPanel({ onInsert, onDiscard }: AIAssistPanelProp
     }
   };
 
-  const refine = () => {
+  const onGenerate = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void generate([]);
+  };
+
+  const onRefine = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (text) void generate([...revisions, { text, feedback: feedback.trim() }]);
   };
 
@@ -72,7 +79,7 @@ export default function AIAssistPanel({ onInsert, onDiscard }: AIAssistPanelProp
       </div>
 
       {text === null ? (
-        <>
+        <form onSubmit={onGenerate} className="space-y-3">
           <label htmlFor={`${fieldId}-idea`} className="block text-sm font-medium">
             What should this paragraph say?
           </label>
@@ -86,16 +93,17 @@ export default function AIAssistPanel({ onInsert, onDiscard }: AIAssistPanelProp
             autoFocus
           />
           <div className="flex justify-end">
-            <Button
+            <SubmitButton
               size="sm"
-              onClick={() => void generate([])}
-              disabled={isPending || !idea.trim()}
+              loading={isPending}
+              loadingText="Writing..."
+              disabled={!idea.trim()}
             >
-              {isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              {isPending ? 'Writing...' : 'Generate'}
-            </Button>
+              <Sparkles />
+              Generate
+            </SubmitButton>
           </div>
-        </>
+        </form>
       ) : (
         <>
           <p
@@ -103,32 +111,34 @@ export default function AIAssistPanel({ onInsert, onDiscard }: AIAssistPanelProp
           >
             {text}
           </p>
-          <label htmlFor={`${fieldId}-feedback`} className="block text-sm font-medium">
-            Refine
-          </label>
-          <textarea
-            id={`${fieldId}-feedback`}
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="e.g. Shorter, less formal..."
-            rows={2}
-            disabled={isPending}
-            className={`${fieldClass} resize-y text-sm`}
-          />
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refine}
-              disabled={isPending || !feedback.trim()}
-            >
-              {isPending && <Loader2 className="animate-spin" />}
-              {isPending ? 'Revising...' : 'Refine'}
-            </Button>
-            <Button size="sm" onClick={() => onInsert(text)} disabled={isPending}>
-              Insert
-            </Button>
-          </div>
+          <form onSubmit={onRefine} className="space-y-3">
+            <label htmlFor={`${fieldId}-feedback`} className="block text-sm font-medium">
+              Refine
+            </label>
+            <textarea
+              id={`${fieldId}-feedback`}
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+              placeholder="e.g. Shorter, less formal..."
+              rows={2}
+              disabled={isPending}
+              className={`${fieldClass} resize-y text-sm`}
+            />
+            <div className="flex justify-end gap-2">
+              <SubmitButton
+                variant="outline"
+                size="sm"
+                loading={isPending}
+                loadingText="Revising..."
+                disabled={!feedback.trim()}
+              >
+                Refine
+              </SubmitButton>
+              <Button type="button" size="sm" onClick={() => onInsert(text)} disabled={isPending}>
+                Insert
+              </Button>
+            </div>
+          </form>
         </>
       )}
 

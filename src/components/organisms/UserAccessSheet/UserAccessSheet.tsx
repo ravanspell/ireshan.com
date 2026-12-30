@@ -1,11 +1,12 @@
 'use client';
 
 import { KeyRound, ShieldCheck } from 'lucide-react';
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition, type FormEvent } from 'react';
 import { Button } from '@/components/atoms/button';
 import FormStatus from '@molecules/FormStatus/FormStatus';
 import SearchPicker from '@molecules/SearchPicker/SearchPicker';
 import SelectionList from '@molecules/SelectionList/SelectionList';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 import SideSheet, { SideSheetBody, SideSheetFooter } from '@molecules/SideSheet/SideSheet';
 import {
   permissionOption,
@@ -87,7 +88,8 @@ const UserAccessSheet = (props: UserAccessSheetProps) => {
   const permissionKeys = permissions.map((option) => option.value);
   const isDirty = !sameSet(roleIds, initialRoleIds) || !sameSet(permissionKeys, initialKeys);
 
-  const save = () => {
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!user) return;
     setError(null);
 
@@ -125,75 +127,91 @@ const UserAccessSheet = (props: UserAccessSheetProps) => {
       busy={isSaving}
       testId="user-access-sheet"
     >
-      <SideSheetBody className="gap-8">
-        <div className="flex flex-col gap-3">
-          <SearchPicker
-            id="user-access-roles"
-            label="Roles"
-            value={roles}
-            onChange={setRoles}
-            search={findRoles}
-            placeholder="Search roles"
-            disabled={isSaving}
-            testId="user-access-roles"
-          />
-          <SelectionList
-            label="Roles"
-            items={roles}
-            onRemove={(option) => setRoles(roles.filter((role) => role.value !== option.value))}
-            disabled={isSaving}
-            empty={{
-              title: 'No roles',
-              description: 'Search above to give one.',
-              icon: ShieldCheck,
-            }}
-            testId="user-access-roles-selected"
-          />
-        </div>
-        <div className="flex flex-col gap-3">
-          <SearchPicker
-            id="user-access-permissions"
-            label="Direct permissions"
-            description="Granted to this user alone, on top of their roles."
-            value={permissions}
-            onChange={setPermissions}
-            search={findPermissions}
-            lockedReason={fromRole}
-            placeholder="Search permissions, e.g. post or publish"
-            disabled={isSaving}
-            testId="user-access-permissions"
-          />
-          <SelectionList
-            label="Direct permissions"
-            items={permissions}
-            onRemove={(option) =>
-              setPermissions(permissions.filter((permission) => permission.value !== option.value))
-            }
-            note={fromRole}
-            disabled={isSaving}
-            empty={{
-              title: 'No direct permissions',
-              description: 'Their roles decide what they can do.',
-              icon: KeyRound,
-            }}
-            testId="user-access-permissions-selected"
-          />
-        </div>
-      </SideSheetBody>
+      <form
+        onSubmit={save}
+        noValidate
+        aria-label="Manage access"
+        // Fills the sheet, so the body scrolls and the footer stays at the bottom.
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <SideSheetBody className="gap-8">
+          <div className="flex flex-col gap-3">
+            <SearchPicker
+              id="user-access-roles"
+              label="Roles"
+              value={roles}
+              onChange={setRoles}
+              search={findRoles}
+              placeholder="Search roles"
+              disabled={isSaving}
+              testId="user-access-roles"
+            />
+            <SelectionList
+              label="Roles"
+              items={roles}
+              onRemove={(option) => setRoles(roles.filter((role) => role.value !== option.value))}
+              disabled={isSaving}
+              empty={{
+                title: 'No roles',
+                description: 'Search above to give one.',
+                icon: ShieldCheck,
+              }}
+              testId="user-access-roles-selected"
+            />
+          </div>
+          <div className="flex flex-col gap-3">
+            <SearchPicker
+              id="user-access-permissions"
+              label="Direct permissions"
+              description="Granted to this user alone, on top of their roles."
+              value={permissions}
+              onChange={setPermissions}
+              search={findPermissions}
+              lockedReason={fromRole}
+              placeholder="Search permissions, e.g. post or publish"
+              disabled={isSaving}
+              testId="user-access-permissions"
+            />
+            <SelectionList
+              label="Direct permissions"
+              items={permissions}
+              onRemove={(option) =>
+                setPermissions(
+                  permissions.filter((permission) => permission.value !== option.value),
+                )
+              }
+              note={fromRole}
+              disabled={isSaving}
+              empty={{
+                title: 'No direct permissions',
+                description: 'Their roles decide what they can do.',
+                icon: KeyRound,
+              }}
+              testId="user-access-permissions-selected"
+            />
+          </div>
+        </SideSheetBody>
 
-      <SideSheetFooter>
-        <FormStatus error={error} className="mr-auto" testId="user-access-status" />
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-          Cancel
-        </Button>
-        <Button
-          onClick={save}
-          disabled={!user || !isDirty || isSaving}
-          data-testid="user-access-save"
-        >
-          {isSaving ? 'Saving…' : 'Save access'}
-        </Button>
-      </SideSheetFooter>
+        <SideSheetFooter>
+          <FormStatus error={error} className="mr-auto" testId="user-access-status" />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSaving}
+          >
+            Cancel
+          </Button>
+          <SubmitButton
+            loading={isSaving}
+            loadingText="Saving…"
+            disabled={!user || !isDirty}
+            data-testid="user-access-save"
+          >
+            Save access
+          </SubmitButton>
+        </SideSheetFooter>
+      </form>
     </SideSheet>
   );
 };

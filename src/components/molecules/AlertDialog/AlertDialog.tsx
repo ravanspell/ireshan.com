@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps, MouseEvent } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import {
   AlertDialog as AlertDialogRoot,
   AlertDialogAction,
@@ -85,6 +86,7 @@ const AlertDialog = (props: AlertDialogProps) => {
             disabled={isPending}
             aria-busy={isPending}
           >
+            {isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
             {isPending ? pendingLabel : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
