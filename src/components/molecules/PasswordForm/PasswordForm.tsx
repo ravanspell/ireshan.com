@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Input from '@atoms/Input/Input';
-import { Button } from '@/components/atoms/button';
 import FormStatus from '@molecules/FormStatus/FormStatus';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 import SettingsSection from '@molecules/SettingsSection/SettingsSection';
 import { changePasswordSchema, type ChangePasswordData } from '@modules/auth/auth.dto';
 import { applyActionErrors, type ActionResult } from '@/lib/form-errors';
@@ -69,9 +69,14 @@ const PasswordForm = ({ changePasswordAction }: PasswordFormProps) => {
               className="mr-auto"
               testId="password-status"
             />
-            <Button type="submit" disabled={!isDirty || isSubmitting} data-testid="password-save">
-              {isSubmitting ? 'Changing…' : 'Change password'}
-            </Button>
+            <SubmitButton
+              loading={isSubmitting}
+              loadingText="Changing..."
+              disabled={!isDirty}
+              data-testid="password-save"
+            >
+              Change password
+            </SubmitButton>
           </>
         }
       >

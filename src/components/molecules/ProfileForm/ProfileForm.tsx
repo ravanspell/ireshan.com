@@ -5,8 +5,8 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Input from '@atoms/Input/Input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/atoms/avatar';
-import { Button } from '@/components/atoms/button';
 import FormStatus from '@molecules/FormStatus/FormStatus';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 import SettingsSection from '@molecules/SettingsSection/SettingsSection';
 import { updateProfileSchema, type UpdateProfileData } from '@modules/auth/auth.dto';
 import { applyActionErrors, type ActionResult } from '@/lib/form-errors';
@@ -76,9 +76,14 @@ const ProfileForm = ({ email, defaultValues, saveProfileAction }: ProfileFormPro
               className="mr-auto"
               testId="profile-status"
             />
-            <Button type="submit" disabled={!isDirty || isSubmitting} data-testid="profile-save">
-              {isSubmitting ? 'Saving…' : 'Save profile'}
-            </Button>
+            <SubmitButton
+              loading={isSubmitting}
+              loadingText="Saving..."
+              disabled={!isDirty}
+              data-testid="profile-save"
+            >
+              Save profile
+            </SubmitButton>
           </>
         }
       >

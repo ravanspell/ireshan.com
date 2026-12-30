@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/atoms/button';
+import SubmitButton from '@molecules/SubmitButton/SubmitButton';
 
 export type SaveStatus = 'idle' | 'saving' | 'done' | 'error';
 
@@ -13,7 +14,7 @@ export interface EditorToolbarProps {
   /** Drives the primary button's wording: an already-live post is updated, not published. */
   isPublished: boolean;
   isPending: boolean;
-  /** Read only while `isPending` - the button that shows "Saving...". */
+  /** Read only while `isPending` - the button that shows "Saving…". */
   pendingAction: SaveAction | null;
   status: SaveStatus;
   /** The reason the last save failed, when there is one to show. */
@@ -60,12 +61,26 @@ export default function EditorToolbar({
           <Button variant="ghost" disabled={isPending} onClick={onTogglePreview}>
             {isPreview ? 'Back to editing' : 'Preview'}
           </Button>
-          <Button variant="outline" disabled={isPending} onClick={onSaveDraft}>
-            {isSavingDraft ? 'Saving...' : 'Save draft'}
-          </Button>
-          <Button disabled={isPending} onClick={onPublish}>
-            {isSavingPost ? 'Saving...' : isPublished ? 'Update' : 'Publish'}
-          </Button>
+          {/* Not in a form: the post's body lives in Editor.js, so these save on click. */}
+          <SubmitButton
+            type="button"
+            variant="outline"
+            loading={isSavingDraft}
+            loadingText="Saving..."
+            disabled={isPending}
+            onClick={onSaveDraft}
+          >
+            Save draft
+          </SubmitButton>
+          <SubmitButton
+            type="button"
+            loading={isSavingPost}
+            loadingText="Saving..."
+            disabled={isPending}
+            onClick={onPublish}
+          >
+            {isPublished ? 'Update' : 'Publish'}
+          </SubmitButton>
         </div>
       </div>
 
