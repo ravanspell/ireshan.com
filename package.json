@@ -68,7 +68,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "prisma": "^8.0.1",
+    "prisma": "^7.10.1",
     "shadcn": "^4.24.1",
     "storybook": "^11.0.0",
     "tailwindcss": "^4.1.13",
@@ -80,7 +80,8 @@
     },
     "@prisma/config": {
       "effect": "^3.22.5"
-    }
+    },
+    "mysql2": "^3.27.0"
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx}": [
