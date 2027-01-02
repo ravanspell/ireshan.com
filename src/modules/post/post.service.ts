@@ -201,9 +201,16 @@ export class PostService extends BaseService {
     });
   }
 
-  /** Permanently deletes a post, published or not (its `post_tags` rows cascade). */
+  /**
+   * Permanently deletes a post, published or not (its `post_tags` rows cascade).
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   */
   public async deletePost(id: string) {
-    return this.postRepository.delete(id);
+    // Checked first: Prisma's `delete` throws on a missing row, which would
+    // reach the user as an unexpected error rather than a 404.
+    if ((await this.postRepository.findPublishedState(id)) === null) this.postNotFound();
+    await this.postRepository.delete(id);
   }
 
   // ---------- Helpers ----------
