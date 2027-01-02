@@ -28,6 +28,7 @@
       "@organisms/*": ["./src/components/organisms/*"],
       "@templates/*": ["./src/components/templates/*"],
       "@hooks/*": ["./src/hooks/*"],
+      "@frontend/*": ["./src/frontend/*"],
       "@lib/*": ["./src/lib/*"],
       "@modules/*": ["./src/modules/*"]
     }
