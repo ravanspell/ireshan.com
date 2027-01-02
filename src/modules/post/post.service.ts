@@ -1,5 +1,6 @@
 import { currentUser } from '@lib/auth/auth-utils';
 import { BaseService, Transactional } from '@lib/core/base.service';
+import { POST_ERRORS } from '@lib/errors';
 import { PostRepository } from './post.repository';
 import { TagService } from '@modules/tag/tag.service';
 import { UserService } from '@modules/user/user.service';
@@ -7,8 +8,9 @@ import type { CreatePostDto, UpdatePostDto, UpsertPostDto } from './post.dto';
 import { deriveExcerpt } from '@lib/editor-content';
 
 /**
- * Post Service
- * Contains business logic for post operations
+ * Post rules: what a post holds, when it counts as published, and what may
+ * be deleted. Access is not checked here: the controller's `@Authenticated()`
+ * does that, so other features can reuse these methods.
  *
  * Other modules are reached through their services, never their repositories.
  */
@@ -21,48 +23,25 @@ export class PostService extends BaseService {
     super();
   }
 
-  /**
-   * `publishedAt` is stamped the first time a post goes live and kept
-   * thereafter, so unpublishing and republishing doesn't rewrite its date.
-   */
-  private publishedAtFor(published: boolean, existing: Date | null): Date | null {
-    if (!published) return existing;
-    return existing ?? new Date();
-  }
-
-  /**
-   * The editor sends tag names; the join table stores ids. Names that don't
-   * match an existing tag are created here, so an author never has to register
-   * a tag before using it.
-   */
-  private async resolveTagIds(names: string[]): Promise<string[]> {
-    if (names.length === 0) return [];
-
-    const tags = await this.tagService.findOrCreateByNames(names);
-
-    return tags.map((tag) => tag.id);
-  }
-
   // ---------- Public reads ----------
 
   /**
-   * Published posts, newest first. Used by the public blog index, which
-   * renders from `excerpt` and so doesn't need the block documents.
+   * Published posts, newest first: the public blog index. It renders from
+   * `excerpt`, so the block documents aren't loaded.
    */
   public async getPublishedPosts() {
     return this.postRepository.findAll({ published: true, includeContent: false });
   }
 
   /**
-   * A single published post. Drafts are filtered out in the query, so an
-   * unpublished slug is a 404 to the public rather than a leak.
+   * A published post, with its author's public profile. A draft's slug is
+   * filtered out in the query, so it is a 404 to the public, not a leak.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when no published post has the slug
    */
   public async getPublishedPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug, { publishedOnly: true });
-
-    if (!post) {
-      this.notFound('Post');
-    }
+    if (!post) this.postNotFound();
 
     // A second query rather than a join: `auth.users` isn't in the Prisma
     // schema, so the post query can't include it.
@@ -71,10 +50,9 @@ export class PostService extends BaseService {
 
   // ---------- Reads that include drafts ----------
   //
-  // Unpublished content is not public. Access is checked by the caller (the
-  // controller's `@Authenticated()`), not here, so other features can reuse these.
+  // Drafts are not public: only call these behind an access check.
 
-  /** Every post including drafts - the admin list. */
+  /** Every post, drafts included: the admin list. Content only when asked for. */
   public async getAllPosts(options?: { includeContent?: boolean }) {
     return this.postRepository.findAll({
       includeContent: options?.includeContent ?? false,
@@ -82,57 +60,60 @@ export class PostService extends BaseService {
   }
 
   /**
-   * Unpublished posts, last edited first - the admin drafts list. The cards
-   * render from `excerpt`; the editor loads content by id.
+   * Unpublished posts, last edited first: the admin drafts list. The cards
+   * render from `excerpt`; the editor loads a post's content by id.
    */
   public async getDraftPosts() {
     return this.postRepository.findAll({ published: false, includeContent: false });
   }
 
-  /** A post by slug, drafts included. */
+  /**
+   * A post by slug, drafts included.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when no post has the slug
+   */
   public async getPostBySlug(slug: string) {
     const post = await this.postRepository.findBySlug(slug);
-
-    if (!post) {
-      this.notFound('Post');
-    }
-
+    if (!post) this.postNotFound();
     return post;
   }
 
-  /** A post by id, drafts included. */
+  /**
+   * A post by id, drafts included: what the editor loads.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   */
   public async getPostById(id: string) {
     const post = await this.postRepository.findById(id);
-
-    if (!post) {
-      this.notFound('Post');
-    }
-
+    if (!post) this.postNotFound();
     return post;
   }
 
-  /** Whether a post is live, without loading its content. */
+  /**
+   * Whether a post is live, without loading its content. The controller uses
+   * it to tell whether a save publishes or unpublishes.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   */
   public async isPublished(id: string): Promise<boolean> {
     const published = await this.postRepository.findPublishedState(id);
-
-    if (published === null) {
-      this.notFound('Post', id);
-    }
-
+    if (published === null) this.postNotFound();
     return published;
   }
 
   // ---------- Writes ----------
 
-  /** Validates slug uniqueness before inserting. */
+  /**
+   * Creates a post, written by the signed-in user.
+   *
+   * @throws ConflictError (`PST-C-0001`) when another post has the slug
+   */
   @Transactional()
   public async createPost(data: CreatePostDto) {
     // From the session, never from an argument a caller could set.
     const authorId = currentUser().id;
 
-    if (await this.postRepository.slugExists(data.slug)) {
-      this.conflict('A post with this slug already exists');
-    }
+    if (await this.postRepository.slugExists(data.slug)) this.slugTaken();
 
     const { tagNames, ...fields } = data;
 
@@ -145,17 +126,18 @@ export class PostService extends BaseService {
     });
   }
 
-  /** Validates slug uniqueness when the slug is being changed. */
+  /**
+   * Updates the fields given; a field left out keeps its value.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   * @throws ConflictError (`PST-C-0001`) when the new slug belongs to another post
+   */
   @Transactional()
   public async updatePost(id: string, data: Partial<UpdatePostDto>) {
     const existing = await this.postRepository.findById(id);
-    if (!existing) {
-      this.notFound('Post', id);
-    }
+    if (!existing) this.postNotFound();
 
-    if (data.slug && (await this.postRepository.slugExists(data.slug, id))) {
-      this.conflict('A post with this slug already exists');
-    }
+    if (data.slug && (await this.postRepository.slugExists(data.slug, id))) this.slugTaken();
 
     const published = data.published ?? existing.published;
 
@@ -167,17 +149,17 @@ export class PostService extends BaseService {
       slug: data.slug,
       content: data.content,
       published: data.published,
-      // Only recompute the preview when the content actually changed.
+      // Recomputed only when the content changed.
       excerpt: data.content ? deriveExcerpt(data.content) : undefined,
       publishedAt: this.publishedAtFor(published, existing.publishedAt),
-      // Undefined leaves the existing tags alone; `[]` clears them.
+      // `undefined` leaves the tags alone; `[]` clears them.
       tagIds: data.tagNames === undefined ? undefined : await this.resolveTagIds(data.tagNames),
     });
   }
 
   /**
-   * Upsert a post (create or update)
-   * What the editor calls: create on first save, update on every save after.
+   * What the editor's save calls: creates the post on the first save (no
+   * `id` yet), and updates it on every save after.
    */
   public async upsertPost(data: UpsertPostDto) {
     if (data.id) {
@@ -189,35 +171,80 @@ export class PostService extends BaseService {
   }
 
   /**
-   * Back to draft without deleting: the post reappears in `/admin/drafts`.
+   * Takes a post back to draft without deleting it, so it reappears in
+   * `/admin/drafts`. Content, tags and `publishedAt` stay as they are.
    *
-   * Authorisation, the existence check and the kept `publishedAt` all come from
-   * `updatePost`; passing nothing else leaves the content and tags alone.
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
    */
   public async unpublishPost(id: string) {
     return this.updatePost(id, { published: false });
   }
 
   /**
-   * Permanently delete an unpublished post (its `post_tags` rows cascade).
+   * Permanently deletes an unpublished post (its `post_tags` rows cascade).
    *
-   * Refuses a published post: the drafts list may be stale, and "Delete draft"
-   * must never take a live post down. That's `unpublishPost`'s job.
+   * Refuses a published post: the drafts list may be stale, and "Delete
+   * draft" must never take a live post down (that's `unpublishPost`'s job).
+   * The delete only matches a draft in the same statement, so a post
+   * published a moment ago is refused too, never deleted.
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   * @throws ConflictError (`PST-C-0002`) when the post is published
    */
   public async deleteDraft(id: string) {
-    const existing = await this.postRepository.findById(id);
-    if (!existing) {
-      this.notFound('Post', id);
-    }
+    if (await this.postRepository.deleteDraft(id)) return;
 
-    if (existing.published) {
-      this.conflict('This post has been published since the list loaded. Unpublish it first.');
-    }
+    // Nothing was deleted: there's no such post, or it's published.
+    if ((await this.postRepository.findPublishedState(id)) === null) this.postNotFound();
+    this.conflict('This post has been published since the list loaded. Unpublish it first.', {
+      errorCode: POST_ERRORS.PUBLISHED_SINCE_LOADED,
+    });
+  }
 
+  /**
+   * Permanently deletes a post, published or not (its `post_tags` rows cascade).
+   *
+   * @throws NotFoundError (`PST-N-0001`) when there is no such post
+   */
+  public async deletePost(id: string) {
+    // Checked first: Prisma's `delete` throws on a missing row, which would
+    // reach the user as an unexpected error rather than a 404.
+    if ((await this.postRepository.findPublishedState(id)) === null) this.postNotFound();
     await this.postRepository.delete(id);
   }
 
-  public async deletePost(id: string) {
-    return this.postRepository.delete(id);
+  // ---------- Helpers ----------
+
+  /**
+   * `publishedAt` is stamped the first time a post goes live and kept after
+   * that, so unpublishing and republishing doesn't change its date.
+   */
+  private publishedAtFor(published: boolean, existing: Date | null): Date | null {
+    if (!published) return existing;
+    return existing ?? new Date();
+  }
+
+  /**
+   * Tag ids for the tag names the editor sends. A name with no tag yet gets
+   * one, so an author never has to create a tag before using it.
+   */
+  private async resolveTagIds(names: string[]): Promise<string[]> {
+    if (names.length === 0) return [];
+
+    const tags = await this.tagService.findOrCreateByNames(names);
+    return tags.map((tag) => tag.id);
+  }
+
+  private postNotFound(): never {
+    this.notFound('Post', { errorCode: POST_ERRORS.NOT_FOUND });
+  }
+
+  /**
+   * The check before a write gives the author a clear message. It isn't a
+   * guarantee: two saves racing for one slug both pass it, and the column's
+   * unique index refuses the second, which reaches the user as `SYS-S-0001`.
+   */
+  private slugTaken(): never {
+    this.conflict('A post with this slug already exists', { errorCode: POST_ERRORS.SLUG_TAKEN });
   }
 }

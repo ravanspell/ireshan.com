@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Manrope, Source_Code_Pro } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import { Analytics } from '@vercel/analytics/next';
+import ErrorProvider from '@/components/providers/ErrorProvider/ErrorProvider';
 import '@fortawesome/fontawesome-svg-core/styles.css';
 import '../styles/style.css';
 
@@ -96,7 +97,8 @@ export default function RootLayout({
         className={`${inter.variable} ${manrope.variable} ${sourceCodePro.variable} antialiased`}
       >
         <NextTopLoader color="var(--primary)" showSpinner={false} showForHashAnchor={false} />
-        {children}
+        {/* Client-side failures below here surface as one banner (see useHandleError). */}
+        <ErrorProvider>{children}</ErrorProvider>
         <Analytics />
       </body>
     </html>

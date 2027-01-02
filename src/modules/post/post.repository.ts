@@ -187,6 +187,20 @@ export class PostRepository extends BaseRepository {
     });
   }
 
+  /**
+   * Delete a post only while it's unpublished. One statement, so a post
+   * published after the caller last looked is never matched.
+   *
+   * @returns Whether a draft was deleted: false when there's no such post, or it's published
+   */
+  public async deleteDraft(id: string): Promise<boolean> {
+    const { count } = await this.tx.post.deleteMany({
+      where: { id, published: false },
+    });
+
+    return count > 0;
+  }
+
   /** A post's `published` flag, or null when there is no such post. */
   public async findPublishedState(id: string): Promise<boolean | null> {
     const post = await this.tx.post.findUnique({

@@ -5,6 +5,7 @@ import {
   NotFoundError,
   TooManyRequestsError,
   UnauthorizedError,
+  type DomainErrorOptions,
 } from '@lib/errors';
 
 // Re-exported so services can keep importing them from their base class.
@@ -29,30 +30,37 @@ export abstract class BaseService {
   constructor() {}
 
   // ---------- Domain error helpers ----------
+  //
+  // Each throws its error class and hands `options` on to it, so a module that
+  // has codes gives its code here:
+  // `this.notFound('Post', { errorCode: POST_ERRORS.NOT_FOUND })`.
 
-  protected notFound(entity: string, identifier?: string | number): never {
-    const suffix = identifier !== undefined ? `: ${identifier}` : '';
-    throw new NotFoundError(`${entity} not found${suffix}`);
+  protected notFound(entity: string, options?: DomainErrorOptions): never {
+    throw new NotFoundError(`${entity} not found`, options);
   }
 
-  protected conflict(message: string): never {
-    throw new ConflictError(message);
+  protected conflict(message: string, options?: DomainErrorOptions): never {
+    throw new ConflictError(message, options);
   }
 
-  protected unauthorized(message?: string): never {
-    throw new UnauthorizedError(message);
+  protected unauthorized(message?: string, options?: DomainErrorOptions): never {
+    throw new UnauthorizedError(message, options);
   }
 
-  protected badRequest(message: string): never {
-    throw new BadRequestError(message);
+  protected badRequest(message: string, options?: DomainErrorOptions): never {
+    throw new BadRequestError(message, options);
   }
 
-  protected forbidden(message?: string): never {
-    throw new ForbiddenError(message);
+  protected forbidden(message?: string, options?: DomainErrorOptions): never {
+    throw new ForbiddenError(message, options);
   }
 
-  protected tooManyRequests(message: string, retryAfterSeconds: number): never {
-    throw new TooManyRequestsError(message, retryAfterSeconds);
+  protected tooManyRequests(
+    message: string,
+    retryAfterSeconds: number,
+    options?: DomainErrorOptions,
+  ): never {
+    throw new TooManyRequestsError(message, retryAfterSeconds, options);
   }
 
   // ---------- Logging ----------

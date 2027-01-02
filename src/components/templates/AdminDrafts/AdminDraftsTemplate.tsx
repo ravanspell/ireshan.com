@@ -8,6 +8,8 @@ import Typography from '@atoms/Typography/Typography';
 import AlertDialog from '@molecules/AlertDialog/AlertDialog';
 import DraftPostList from '@organisms/DraftPostList/DraftPostList';
 import { deleteDraftAction } from '@/app/actions/artical';
+import { useHandleError } from '@hooks/useHandleError';
+import { orThrow } from '@frontend/error-handling/failure';
 import { ROUTES } from '@lib/constants/routes';
 import type { Post } from '@modules/post/post.model';
 
@@ -27,32 +29,28 @@ export interface AdminDraftsTemplateProps {
 const AdminDraftsTemplate = (props: AdminDraftsTemplateProps) => {
   const { drafts, error } = props;
   const router = useRouter();
+  const handleError = useHandleError();
   const [pendingDraft, setPendingDraft] = useState<Post | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
   const closeDialog = (open: boolean) => {
-    // Stay open while deleting, so the result has somewhere to show.
+    // Stay open while deleting, so a failure leaves the choice in front of the user.
     if (open || isDeleting) return;
     setPendingDraft(null);
-    setDeleteError(null);
   };
 
   const confirmDelete = () => {
     if (!pendingDraft) return;
-    setDeleteError(null);
 
     startDelete(async () => {
-      const result = await deleteDraftAction(pendingDraft.id);
-
-      if (!result.success) {
-        setDeleteError(result.error ?? 'Failed to delete this draft.');
-        return;
+      try {
+        orThrow(await deleteDraftAction(pendingDraft.id));
+        setPendingDraft(null);
+        // Re-fetch the list the action just revalidated.
+        router.refresh();
+      } catch (error) {
+        handleError(error);
       }
-
-      setPendingDraft(null);
-      // Re-fetch the list the action just revalidated.
-      router.refresh();
     });
   };
 
@@ -107,7 +105,6 @@ const AdminDraftsTemplate = (props: AdminDraftsTemplateProps) => {
         pendingLabel="Deleting..."
         confirmVariant="destructive"
         isPending={isDeleting}
-        error={deleteError}
         onConfirm={confirmDelete}
         onOpenChange={closeDialog}
         testId="delete-draft-dialog"
