@@ -1,4 +1,5 @@
 import { BaseController } from '@lib/core/base.controller';
+import { POST_ERRORS } from '@lib/errors';
 import { PostService } from './post.service';
 import { assertPermissions } from '@lib/auth/permission-utils';
 import { Authenticated } from '@lib/auth/authenticated.decorator';
@@ -17,6 +18,9 @@ import { ROUTES } from '@lib/constants/routes';
  * Handles Server Actions for post operations
  */
 export class PostController extends BaseController {
+  /** Post input that fails its schema comes back as `PST-V-0001`. */
+  protected readonly validationCode = POST_ERRORS.INVALID_INPUT;
+
   constructor(private postService: PostService) {
     super();
   }
