@@ -185,21 +185,20 @@ export class PostService extends BaseService {
    *
    * Refuses a published post: the drafts list may be stale, and "Delete
    * draft" must never take a live post down (that's `unpublishPost`'s job).
+   * The delete only matches a draft in the same statement, so a post
+   * published a moment ago is refused too, never deleted.
    *
    * @throws NotFoundError (`PST-N-0001`) when there is no such post
    * @throws ConflictError (`PST-C-0002`) when the post is published
    */
   public async deleteDraft(id: string) {
-    const existing = await this.postRepository.findById(id);
-    if (!existing) this.postNotFound();
+    if (await this.postRepository.deleteDraft(id)) return;
 
-    if (existing.published) {
-      this.conflict('This post has been published since the list loaded. Unpublish it first.', {
-        errorCode: POST_ERRORS.PUBLISHED_SINCE_LOADED,
-      });
-    }
-
-    await this.postRepository.delete(id);
+    // Nothing was deleted: there's no such post, or it's published.
+    if ((await this.postRepository.findPublishedState(id)) === null) this.postNotFound();
+    this.conflict('This post has been published since the list loaded. Unpublish it first.', {
+      errorCode: POST_ERRORS.PUBLISHED_SINCE_LOADED,
+    });
   }
 
   /** Permanently deletes a post, published or not (its `post_tags` rows cascade). */
