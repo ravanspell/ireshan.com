@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Project structure
 
-The site is a single Next.js app, so there is no separate `backend/` folder. The split between server and client code is made per import, not per folder. `src/lib/composition.ts` and every `<domain>.module.ts` start with `import 'server-only'`, so the build fails if a client component imports them, and the controllers, services and repositories they build are only reachable from the server.
+The site is a single Next.js app, so there is no separate `backend/` folder. The split between server and client code is made per import, not per folder. `src/lib/composition.ts` and every `<domain>.module.ts` start with `import 'server-only'`, so the build fails if a client component imports them, and the controllers, services and repositories they build are only reachable from the server. The one split made by folder is `frontend/`: helpers that only the UI uses, kept out of the shared `lib/`.
 
 ```
 src/
@@ -47,12 +47,15 @@ src/
 │   ├── ai/                      # LLM client
 │   ├── constants/               # routes, rate limits, media, code languages, permissions
 │   ├── db.ts                    # Prisma client
-│   └── *.ts                     # helpers: slug, date, errors, editor content and tools
+│   ├── errors/                  # error classes and error codes, for server and client
+│   └── *.ts                     # helpers: slug, date, editor content and tools
+├── frontend/                    # helpers only the UI uses, e.g. client-side error handling
 ├── components/                  # atomic design
 │   ├── atoms/
 │   ├── molecules/
 │   ├── organisms/
-│   └── templates/
+│   ├── templates/
+│   └── providers/               # app-wide providers mounted in the root layout
 ├── hooks/                       # client React hooks
 ├── styles/                      # Tailwind theme and Editor.js styles
 ├── generated/prisma/            # Prisma client, created by `prisma generate` (not committed)
@@ -103,8 +106,12 @@ Shared code for the whole app.
 
 - `composition.ts` is the composition root. It creates each module in dependency order, passes it the services it depends on, installs the session check and access resolver that `@Authenticated()` uses, and exports only the controllers.
 - `core/` holds the base classes that controllers, services and repositories extend.
-- `auth/`, `supabase/`, `ai/`, `request/` and `db.ts` are server infrastructure. Modules use them. Components never import them, except for the browser client in `supabase/client.ts`.
-- The remaining files are pure helpers that both client and server can import, such as `slug.ts`, `date.ts`, `errors.ts` and the Editor.js helpers.
+- `auth/`, `supabase/`, `ai/`, `request/` and `db.ts` are server infrastructure. Modules use them. Components never import them, except for the browser client in `supabase/client.ts` and the pure redirect rules in `auth/redirect.ts`.
+- The remaining files are pure helpers that both client and server can import, such as `slug.ts`, `date.ts`, `errors/` and the Editor.js helpers. New helpers that only the UI uses go in `frontend/` instead.
+
+### `frontend/`
+
+Helpers that only the UI uses. Components, hooks and pages import them; `modules/` and `lib/` never do. `error-handling/failure.ts` has `orThrow`, which turns a failed `ControllerResult` into an `ActionError` for a `catch` to pass to `useHandleError()`.
 
 ### `components/`
 
@@ -114,12 +121,13 @@ Components follow atomic design, from smallest to largest:
 - `molecules/`: small groups of atoms, such as `BlogPostCard` and `LoginForm`.
 - `organisms/`: page sections, such as `NavBar`, `BlogEditor` and `ExperienceSection`.
 - `templates/`: the layout of a whole page. A page fetches the data and renders its template.
+- `providers/`: app-wide providers the root layout mounts, such as `ErrorProvider`.
 
 Each component has its own folder, with its Storybook story beside it (`npm run storybook`).
 
 ### Path aliases
 
-Import through the aliases in `tsconfig.json` instead of relative paths: `@/*` for `src/*`, plus `@lib/*`, `@modules/*`, `@atoms/*`, `@molecules/*`, `@organisms/*`, `@templates/*`, `@hooks/*`, `@styles/*` and `@generated/*`.
+Import through the aliases in `tsconfig.json` instead of relative paths: `@/*` for `src/*`, plus `@lib/*`, `@modules/*`, `@frontend/*`, `@atoms/*`, `@molecules/*`, `@organisms/*`, `@templates/*`, `@hooks/*`, `@styles/*` and `@generated/*`.
 
 ### Rules
 
